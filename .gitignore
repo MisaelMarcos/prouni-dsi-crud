@@ -1,0 +1,19 @@
+# Dependencies & build artifacts
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.DS_Store
+.idea/
+.vscode/
