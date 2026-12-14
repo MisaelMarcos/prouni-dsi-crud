@@ -1,0 +1,11 @@
+{
+  "name": "Prouni — Gestão de Inscrições (DSI)",
+  "short_name": "Prouni DSI",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0D47A1",
+  "description": "Sistema CRUD de gestão de inscrições do Prouni com objeto composto em Flutter Web e Cloud Firestore.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}
