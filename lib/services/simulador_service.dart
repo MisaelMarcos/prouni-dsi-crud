@@ -45,24 +45,53 @@ class FatorInfluencia {
     required this.fator,
     required this.impacto,
     required this.direcao,
-  });
+    double? impactoPp,
+    this.pesoRelativoPct = 0.0,
+    this.ativo = true,
+  }) : _impactoPp = impactoPp;
 
   final String fator;
   final double impacto;
   final String direcao;
+  final double? _impactoPp;
+  final double pesoRelativoPct;
+  final bool ativo;
+
+  double get impactoPp => _impactoPp ?? (impacto * 100.0);
 
   bool get empurraParaIntegral {
-    final dir = direcao.trim();
-    if (dir == '+') return true;
-    if (dir == '-') return false;
+    final dir = direcao.trim().toLowerCase();
+    if (dir == '+' || dir == 'integral') return true;
+    if (dir == '-' || dir == 'parcial') return false;
     return impacto >= 0;
   }
 
   factory FatorInfluencia.fromJson(Map<String, dynamic> json) {
+    final impacto = (json['impacto'] as num?)?.toDouble() ?? 0.0;
     return FatorInfluencia(
       fator: (json['fator'] ?? '').toString(),
-      impacto: (json['impacto'] as num?)?.toDouble() ?? 0.0,
+      impacto: impacto,
       direcao: (json['direcao'] ?? '+').toString(),
+      impactoPp: (json['impacto_pp'] as num?)?.toDouble() ?? (impacto * 100.0),
+      pesoRelativoPct: (json['peso_relativo_pct'] as num?)?.toDouble() ?? 0.0,
+      ativo: json['ativo'] is bool ? json['ativo'] as bool : true,
+    );
+  }
+}
+
+class CategoriaGlobal {
+  const CategoriaGlobal({
+    required this.categoria,
+    required this.pesoPct,
+  });
+
+  final String categoria;
+  final double pesoPct;
+
+  factory CategoriaGlobal.fromJson(Map<String, dynamic> json) {
+    return CategoriaGlobal(
+      categoria: (json['categoria'] ?? '').toString(),
+      pesoPct: (json['peso_pct'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -75,6 +104,10 @@ class SimulacaoResultado {
     required this.probabilidadeParcial,
     required this.valorBase,
     required this.fatores,
+    this.resumoExplicacao = '',
+    this.somaFavorIntegralPp = 0.0,
+    this.somaFavorParcialPp = 0.0,
+    this.rankingGlobal = const [],
   });
 
   final String previsao;
@@ -83,12 +116,19 @@ class SimulacaoResultado {
   final double probabilidadeParcial;
   final double valorBase;
   final List<FatorInfluencia> fatores;
+  final String resumoExplicacao;
+  final double somaFavorIntegralPp;
+  final double somaFavorParcialPp;
+  final List<CategoriaGlobal> rankingGlobal;
 
   bool get isBolsaIntegral =>
       classeCodigo == 1 || previsao.toLowerCase().contains('integral');
 
   factory SimulacaoResultado.fromJson(Map<String, dynamic> json) {
-    final rawFatores = json['fatores'] as List<dynamic>? ?? const [];
+    final rawFatores =
+        (json['explicacao_shap'] ?? json['fatores']) as List<dynamic>? ??
+            const [];
+    final rawRanking = json['ranking_global'] as List<dynamic>? ?? const [];
     return SimulacaoResultado(
       previsao: (json['previsao'] ?? '').toString(),
       classeCodigo: (json['classe_codigo'] as num?)?.toInt() ?? 0,
@@ -96,11 +136,27 @@ class SimulacaoResultado {
           (json['probabilidade_integral'] as num?)?.toDouble() ?? 0.0,
       probabilidadeParcial:
           (json['probabilidade_parcial'] as num?)?.toDouble() ?? 0.0,
-      valorBase: (json['valor_base'] as num?)?.toDouble() ?? 0.5,
+      valorBase:
+          ((json['valor_base_shap'] ?? json['valor_base']) as num?)
+                  ?.toDouble() ??
+              0.5,
       fatores: rawFatores
           .whereType<Map>()
           .map(
             (item) => FatorInfluencia.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .toList(),
+      resumoExplicacao: (json['resumo_explicacao'] ?? '').toString(),
+      somaFavorIntegralPp:
+          (json['soma_favor_integral_pp'] as num?)?.toDouble() ?? 0.0,
+      somaFavorParcialPp:
+          (json['soma_favor_parcial_pp'] as num?)?.toDouble() ?? 0.0,
+      rankingGlobal: rawRanking
+          .whereType<Map>()
+          .map(
+            (item) => CategoriaGlobal.fromJson(
               Map<String, dynamic>.from(item),
             ),
           )
