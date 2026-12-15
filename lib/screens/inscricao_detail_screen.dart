@@ -187,7 +187,11 @@ class _InscricaoDetailScreenState extends State<InscricaoDetailScreen> {
     InscricaoProuni? inscricao,
   ) {
     if (snapshot.hasError) {
-      return Center(child: Text('Erro ao carregar dados: ${snapshot.error}'));
+      return const Center(
+        child: Text(
+          'Não foi possível carregar os dados da inscrição no momento. Tente novamente.',
+        ),
+      );
     }
     if (!snapshot.hasData && inscricao == null) {
       return const Center(child: CircularProgressIndicator());
@@ -217,7 +221,7 @@ class _InscricaoDetailScreenState extends State<InscricaoDetailScreen> {
                     children: [
                       const _SectionHeader(
                         icon: Icons.person_outline,
-                        title: 'Dados do Candidato (Entidade Forte)',
+                        title: 'Dados do Candidato',
                       ),
                       const SizedBox(height: 18),
                       LayoutBuilder(

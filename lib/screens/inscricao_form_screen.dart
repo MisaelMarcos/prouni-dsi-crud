@@ -206,7 +206,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                         children: [
                           const _FormSectionHeader(
                             icon: Icons.person_outline,
-                            title: 'Dados do Candidato (Entidade Forte)',
+                            title: 'Dados do Candidato',
                             subtitle:
                                 'Informações socioeconômicas e nota do ENEM para cálculo de elegibilidade.',
                           ),
@@ -438,9 +438,9 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                               final header = _FormSectionHeader(
                                 icon: Icons.menu_book_outlined,
                                 title:
-                                    'Opções de Curso — Entidades Fracas (${_opcoesCurso.length})',
+                                    'Opções de Curso Escolhidas (${_opcoesCurso.length})',
                                 subtitle:
-                                    'Cursos e instituições vinculados à inscrição do candidato.',
+                                    'Cursos e instituições escolhidos pelo candidato.',
                               );
                               final button = FilledButton.tonalIcon(
                                 onPressed: _adicionarOpcao,
@@ -480,8 +480,8 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                     Border.all(color: const Color(0xFFE2E8F0)),
                               ),
                               child: const Text(
-                                'Nenhuma opção adicionada. Clique em "Adicionar Opção" '
-                                'para vincular cursos a esta inscrição.',
+                                'Nenhuma opção de curso adicionada ainda. '
+                                'Clique em "Adicionar Opção" para incluir cursos nesta inscrição.',
                                 style: TextStyle(color: Color(0xFF64748B)),
                               ),
                             )

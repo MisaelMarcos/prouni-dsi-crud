@@ -117,13 +117,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirmar Exclusão em Cascata'),
+        title: const Text('Excluir Inscrição'),
         content: Text(
-          'Deseja excluir permanentemente a inscrição de '
-          '"${inscricao.nomeCandidato}"?\n\n'
-          'Atenção: esta operação realiza exclusão em cascata e também '
-          'removerá todas as $totalOpcoes opção(ões) de curso vinculadas '
-          '(entidades fracas em opcoes_curso).',
+          'Deseja excluir a inscrição de "${inscricao.nomeCandidato}"? '
+          'Todas as $totalOpcoes opção(ões) de curso vinculadas a este '
+          'candidato também serão removidas.',
         ),
         actions: [
           TextButton(
@@ -136,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Excluir Tudo'),
+            child: const Text('Excluir'),
           ),
         ],
       ),
@@ -181,7 +179,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _HeroHeaderCard(
-                        isFirebaseConnected: widget.isFirebaseConnected,
                         onNovaInscricao: () => _abrirFormulario(),
                       ),
                       const SizedBox(height: 20),
@@ -250,11 +247,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _HeroHeaderCard extends StatelessWidget {
   const _HeroHeaderCard({
-    required this.isFirebaseConnected,
     required this.onNovaInscricao,
   });
 
-  final bool isFirebaseConnected;
   final VoidCallback onNovaInscricao;
 
   @override
@@ -303,28 +298,18 @@ class _HeroHeaderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        const Text(
-                          'Prouni — Gestão de Inscrições',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        _StatusConexaoBadge(
-                          isFirebaseConnected: isFirebaseConnected,
-                        ),
-                      ],
+                    const Text(
+                      'Prouni — Gestão de Inscrições',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'CRUD completo com Objeto Composto (Entidade Forte + Coleção de Entidades Fracas)',
+                      'Gerencie inscrições de candidatos, elegibilidade de bolsa e opções de curso.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.88),
                         fontSize: 14,
@@ -381,53 +366,6 @@ class _HeroHeaderCard extends StatelessWidget {
   }
 }
 
-class _StatusConexaoBadge extends StatelessWidget {
-  const _StatusConexaoBadge({required this.isFirebaseConnected});
-
-  final bool isFirebaseConnected;
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor =
-        isFirebaseConnected ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7);
-    final fgColor =
-        isFirebaseConnected ? const Color(0xFF166534) : const Color(0xFF92400E);
-    final dotColor =
-        isFirebaseConnected ? const Color(0xFF16A34A) : const Color(0xFFD97706);
-    final label = isFirebaseConnected ? 'Firebase Firestore' : 'Modo Local';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: fgColor,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _KpiSummaryGrid extends StatelessWidget {
   const _KpiSummaryGrid({required this.inscricoes});
 
@@ -450,19 +388,19 @@ class _KpiSummaryGrid extends StatelessWidget {
 
     final cards = [
       _KpiData(
-        label: 'Inscrições (Fortes)',
+        label: 'Total de Inscrições',
         value: '$totalInscricoes',
         icon: Icons.people_alt_rounded,
         accentColor: const Color(0xFF1565C0),
       ),
       _KpiData(
-        label: 'Opções de Curso (Fracas)',
+        label: 'Opções de Curso',
         value: '$totalOpcoes',
         icon: Icons.menu_book_rounded,
         accentColor: const Color(0xFF0D9488),
       ),
       _KpiData(
-        label: 'Elegíveis Integral',
+        label: 'Elegíveis Bolsa 100%',
         value: '$elegiveisIntegral',
         icon: Icons.verified_rounded,
         accentColor: const Color(0xFF16A34A),
@@ -834,7 +772,7 @@ class _InscricaoCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Opções de Curso — Entidades Fracas (${opcoes.length})',
+                          'Opções de Curso (${opcoes.length})',
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -1094,7 +1032,7 @@ class _ErrorStateCard extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                'Erro ao carregar inscrições: $error',
+                'Não foi possível carregar as inscrições no momento. Tente novamente.',
                 style: TextStyle(color: Colors.red.shade900),
               ),
             ),
