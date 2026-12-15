@@ -12,28 +12,32 @@ class ElegibilidadeBadge extends StatelessWidget {
     final texto = inscricao.elegibilidadeBolsa;
     final Color bgColor;
     final Color fgColor;
+    final Color borderColor;
     final IconData icon;
 
     if (inscricao.rendaFamiliar <= InscricaoProuni.limiteBolsaIntegral) {
-      bgColor = Colors.green.shade50;
-      fgColor = Colors.green.shade800;
-      icon = Icons.verified;
-    } else if (inscricao.rendaFamiliar <= InscricaoProuni.limiteBolsaParcial) {
-      bgColor = Colors.blue.shade50;
-      fgColor = Colors.blue.shade800;
+      bgColor = const Color(0xFFECFDF5);
+      fgColor = const Color(0xFF065F46);
+      borderColor = const Color(0xFFA7F3D0);
       icon = Icons.check_circle_outline;
-    } else {
-      bgColor = Colors.red.shade50;
-      fgColor = Colors.red.shade800;
+    } else if (inscricao.rendaFamiliar <= InscricaoProuni.limiteBolsaParcial) {
+      bgColor = const Color(0xFFEFF6FF);
+      fgColor = const Color(0xFF1E40AF);
+      borderColor = const Color(0xFFBFDBFE);
       icon = Icons.info_outline;
+    } else {
+      bgColor = const Color(0xFFFEF2F2);
+      fgColor = const Color(0xFF991B1B);
+      borderColor = const Color(0xFFFECACA);
+      icon = Icons.warning_amber_rounded;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: fgColor.withValues(alpha: 0.35)),
+        border: Border.all(color: borderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -47,6 +51,7 @@ class ElegibilidadeBadge extends StatelessWidget {
                 color: fgColor,
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
+                letterSpacing: 0.1,
               ),
             ),
           ),

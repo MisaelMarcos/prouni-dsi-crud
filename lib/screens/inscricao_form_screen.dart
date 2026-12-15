@@ -183,13 +183,16 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdicao ? 'Editar Inscrição' : 'Nova Inscrição Prouni'),
+        title: Text(
+          _isEdicao ? 'Editar Inscrição' : 'Nova Inscrição Prouni',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 840),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
             child: Form(
               key: _formKey,
               child: Column(
@@ -197,18 +200,17 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                 children: [
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Dados do Candidato (Entidade Forte)',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                          const _FormSectionHeader(
+                            icon: Icons.person_outline,
+                            title: 'Dados do Candidato (Entidade Forte)',
+                            subtitle:
+                                'Informações socioeconômicas e nota do ENEM para cálculo de elegibilidade.',
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
                           TextFormField(
                             controller: _nomeController,
                             decoration: const InputDecoration(
@@ -221,7 +223,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Row(
                             children: [
                               Expanded(
@@ -241,7 +243,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: TextFormField(
                                   controller: _anoController,
@@ -252,7 +254,9 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                   validator: (value) {
                                     final ano =
                                         int.tryParse(value?.trim() ?? '');
-                                    if (ano == null || ano < 2005 || ano > 2035) {
+                                    if (ano == null ||
+                                        ano < 2005 ||
+                                        ano > 2035) {
                                       return 'Ano inválido (2005–2035).';
                                     }
                                     return null;
@@ -261,7 +265,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Row(
                             children: [
                               Expanded(
@@ -277,19 +281,22 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                   ),
                                   validator: (value) {
                                     final nota = _parseNumero(value ?? '');
-                                    if (nota == null || nota < 0 || nota > 1000) {
+                                    if (nota == null ||
+                                        nota < 0 ||
+                                        nota > 1000) {
                                       return 'Informe uma nota entre 0 e 1000.';
                                     }
                                     return null;
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: TextFormField(
                                   controller: _rendaController,
                                   decoration: const InputDecoration(
-                                    labelText: 'Renda Familiar Per Capita (R\$)',
+                                    labelText:
+                                        'Renda Familiar Per Capita (R\$)',
                                     hintText: 'Ex.: 1450.00',
                                   ),
                                   keyboardType:
@@ -309,12 +316,40 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                             ],
                           ),
                           if (previewRendaValida) ...[
-                            const SizedBox(height: 10),
-                            ElegibilidadeBadge(
-                              inscricao: _montarInscricaoPreview(),
+                            const SizedBox(height: 14),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  const Text(
+                                    'Prévia de Elegibilidade:',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  ElegibilidadeBadge(
+                                    inscricao: _montarInscricaoPreview(),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Row(
                             children: [
                               Expanded(
@@ -342,7 +377,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 14),
                               Expanded(
                                 child: DropdownButtonFormField<String>(
                                   initialValue: _uf,
@@ -366,7 +401,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           DropdownButtonFormField<String>(
                             initialValue: _raca,
                             decoration: const InputDecoration(
@@ -390,88 +425,81 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Opções de Curso (Entidades Fracas)',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              FilledButton.tonalIcon(
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final compact = constraints.maxWidth < 560;
+                              final header = _FormSectionHeader(
+                                icon: Icons.menu_book_outlined,
+                                title:
+                                    'Opções de Curso — Entidades Fracas (${_opcoesCurso.length})',
+                                subtitle:
+                                    'Cursos e instituições vinculados à inscrição do candidato.',
+                              );
+                              final button = FilledButton.tonalIcon(
                                 onPressed: _adicionarOpcao,
-                                icon: const Icon(Icons.add),
+                                icon: const Icon(Icons.add_rounded, size: 18),
                                 label: const Text('Adicionar Opção'),
-                              ),
-                            ],
+                              );
+
+                              if (compact) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    header,
+                                    const SizedBox(height: 12),
+                                    button,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: header),
+                                  const SizedBox(width: 12),
+                                  button,
+                                ],
+                              );
+                            },
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           if (_opcoesCurso.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              child: Text(
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: const Text(
                                 'Nenhuma opção adicionada. Clique em "Adicionar Opção" '
                                 'para vincular cursos a esta inscrição.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
+                                style: TextStyle(color: Color(0xFF64748B)),
                               ),
                             )
                           else
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: _opcoesCurso.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final opcao = _opcoesCurso[index];
-                                return ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: CircleAvatar(
-                                    child: Text('${opcao.ordemOpcao}ª'),
+                            Column(
+                              children: [
+                                for (var index = 0;
+                                    index < _opcoesCurso.length;
+                                    index++) ...[
+                                  _OpcaoCursoFormCard(
+                                    opcao: _opcoesCurso[index],
+                                    onEditar: () => _editarOpcao(index),
+                                    onRemover: () => _removerOpcao(index),
                                   ),
-                                  title: Text(opcao.nomeCurso),
-                                  subtitle: Text(
-                                    '${opcao.nomeIes}\n'
-                                    '${opcao.turno} • ${opcao.modalidade} • ${opcao.tipoBolsa}',
-                                  ),
-                                  isThreeLine: true,
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        tooltip: 'Editar opção',
-                                        onPressed: () => _editarOpcao(index),
-                                        icon: const Icon(Icons.edit_outlined),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Remover opção',
-                                        onPressed: () => _removerOpcao(index),
-                                        icon: Icon(
-                                          Icons.delete_outline,
-                                          color: Colors.red.shade700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+                                  if (index < _opcoesCurso.length - 1)
+                                    const SizedBox(height: 12),
+                                ],
+                              ],
                             ),
                         ],
                       ),
@@ -479,16 +507,28 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
-                    height: 48,
+                    height: 50,
                     child: FilledButton.icon(
                       onPressed: _salvando ? null : _salvar,
+                      style: FilledButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       icon: _salvando
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
-                          : const Icon(Icons.save),
+                          : const Icon(Icons.save_rounded),
                       label: Text(
                         _salvando
                             ? 'Salvando...'
@@ -498,10 +538,197 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FormSectionHeader extends StatelessWidget {
+  const _FormSectionHeader({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B3D91).withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 20, color: const Color(0xFF0B3D91)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0F172A),
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OpcaoCursoFormCard extends StatelessWidget {
+  const _OpcaoCursoFormCard({
+    required this.opcao,
+    required this.onEditar,
+    required this.onRemover,
+  });
+
+  final OpcaoCurso opcao;
+  final VoidCallback onEditar;
+  final VoidCallback onRemover;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0EAFF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${opcao.ordemOpcao}ª',
+              style: const TextStyle(
+                color: Color(0xFF0B3D91),
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  opcao.nomeCurso,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  opcao.nomeIes,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _FormTag(label: opcao.turno),
+                    _FormTag(label: opcao.modalidade),
+                    _FormTag(label: opcao.tipoBolsa, highlighted: true),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            children: [
+              IconButton(
+                tooltip: 'Editar opção',
+                onPressed: onEditar,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+              ),
+              IconButton(
+                tooltip: 'Remover opção',
+                onPressed: onRemover,
+                icon: Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: Colors.red.shade700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormTag extends StatelessWidget {
+  const _FormTag({required this.label, this.highlighted = false});
+
+  final String label;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: highlighted
+            ? const Color(0xFF0B3D91).withValues(alpha: 0.08)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: highlighted
+              ? const Color(0xFF0B3D91).withValues(alpha: 0.25)
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: highlighted
+              ? const Color(0xFF0B3D91)
+              : const Color(0xFF475569),
         ),
       ),
     );
