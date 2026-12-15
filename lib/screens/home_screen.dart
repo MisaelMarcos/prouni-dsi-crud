@@ -1065,27 +1065,32 @@ class _InscricaoCard extends StatelessWidget {
               const SizedBox(height: 14),
               const Divider(height: 1, color: Color(0xFFE2E8F0)),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                alignment: WrapAlignment.end,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   TextButton.icon(
                     onPressed: onVisualizar,
-                    icon: const Icon(Icons.visibility_outlined, size: 18),
-                    label: const Text('Ver Detalhes'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.visibility_outlined, size: 17),
+                    label: const Text('Detalhes'),
                   ),
                   TextButton.icon(
                     onPressed: onEditar,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 17),
                     label: const Text('Editar'),
                   ),
                   TextButton.icon(
                     onPressed: onExcluir,
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.red.shade700,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    icon: const Icon(Icons.delete_outline, size: 17),
                     label: const Text('Excluir'),
                   ),
                 ],
