@@ -616,6 +616,14 @@ class _ResultadoCard extends StatelessWidget {
     return '${_formatarNumeroPt(pct)}%';
   }
 
+  static String _formatarPorcentagemCompacta(double valorNormalizado) {
+    final pct = (valorNormalizado * 100).clamp(0.0, 100.0);
+    if ((pct - pct.roundToDouble()).abs() < 0.05) {
+      return '${pct.round()}%';
+    }
+    return '${_formatarNumeroPt(pct)}%';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isScale100 = resultado.probabilidadeIntegral > 1.0 ||
@@ -634,29 +642,23 @@ class _ResultadoCard extends StatelessWidget {
 
     final isIntegral = resultado.isBolsaIntegral;
     final bannerBg =
-        isIntegral ? const Color(0xFFECFDF5) : const Color(0xFFEFF6FF);
+        isIntegral ? const Color(0xFFECFDF5) : const Color(0xFFFFF7ED);
     final bannerBorder =
-        isIntegral ? const Color(0xFFA7F3D0) : const Color(0xFFBFDBFE);
+        isIntegral ? const Color(0xFFA7F3D0) : const Color(0xFFFED7AA);
     final bannerAccent =
-        isIntegral ? const Color(0xFF15803D) : const Color(0xFF1D4ED8);
+        isIntegral ? const Color(0xFF15803D) : const Color(0xFFEA580C);
     final tituloVeredito =
         isIntegral ? 'Bolsa Integral (100%)' : 'Bolsa Parcial (50%)';
     final subtituloVeredito = isIntegral
         ? 'Perfil com maior tendência à concessão de bolsa integral.'
         : 'Perfil com maior tendência à concessão de bolsa parcial (50%).';
 
-    final topFatores = resultado.fatores.take(8).toList();
+    final fatoresOrdenados = [...resultado.fatores]
+      ..sort((a, b) => b.impactoPp.abs().compareTo(a.impactoPp.abs()));
+    final topFatores = fatoresOrdenados.take(8).toList();
     final totalImpactoPp = resultado.fatores.fold<double>(
       0.0,
       (sum, f) => sum + f.impactoPp.abs(),
-    );
-    final maxImpactoPp = topFatores.fold<double>(
-      0.0,
-      (prev, f) => math.max(prev, f.impactoPp.abs()),
-    );
-    final maxPeso = topFatores.fold<double>(
-      0.0,
-      (prev, f) => math.max(prev, f.pesoRelativoPct),
     );
 
     final resumoTexto = resultado.resumoExplicacao.trim().isNotEmpty
@@ -677,126 +679,138 @@ class _ResultadoCard extends StatelessWidget {
                 color: Color(0xFF0F172A),
               ),
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: bannerBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: bannerBorder),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: bannerAccent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 560;
+
+                final donutSection = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _ProbabilidadeDonutChart(
+                      probIntegral: probIntegral,
+                      probParcial: probParcial,
+                      isIntegral: isIntegral,
                     ),
-                    child: Icon(
-                      isIntegral
-                          ? Icons.verified_rounded
-                          : Icons.percent_rounded,
-                      color: bannerAccent,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      runSpacing: 6,
                       children: [
-                        Text(
-                          'Resultado estimado',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: bannerAccent,
-                          ),
+                        _LegendDot(
+                          color: const Color(0xFF16A34A),
+                          label:
+                              'Integral ${_formatarPorcentagem(probIntegral)}',
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tituloVeredito,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: bannerAccent,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtituloVeredito,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            color: Color(0xFF334155),
-                          ),
+                        _LegendDot(
+                          color: const Color(0xFFEA580C),
+                          label: 'Parcial ${_formatarPorcentagem(probParcial)}',
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            _ProbabilityBar(
-              label: 'Bolsa Integral (100%)',
-              percentText: _formatarPorcentagem(probIntegral),
-              value: probIntegral,
-              color: const Color(0xFF16A34A),
-            ),
-            const SizedBox(height: 12),
-            _ProbabilityBar(
-              label: 'Bolsa Parcial 50%',
-              percentText: _formatarPorcentagem(probParcial),
-              value: probParcial,
-              color: const Color(0xFF2563EB),
-            ),
-            const SizedBox(height: 20),
-            _ResumoAnaliseBox(resumo: resumoTexto),
-            const SizedBox(height: 20),
-            const Text(
-              'Composição da Pontuação',
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _StatPill(
-                  label: 'Base inicial',
-                  value: _formatarPorcentagem(baseNormalizada),
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  borderColor: const Color(0xFFCBD5E1),
-                  textColor: const Color(0xFF334155),
-                ),
-                _StatPill(
-                  label: 'A favor de Integral',
-                  value:
-                      '+${_formatarNumeroPt(resultado.somaFavorIntegralPp.abs())} p.p.',
-                  backgroundColor: const Color(0xFFF0FDF4),
-                  borderColor: const Color(0xFFBBF7D0),
-                  textColor: const Color(0xFF15803D),
-                ),
-                _StatPill(
-                  label: 'A favor de Parcial',
-                  value:
-                      '-${_formatarNumeroPt(resultado.somaFavorParcialPp.abs())} p.p.',
-                  backgroundColor: const Color(0xFFFFF7ED),
-                  borderColor: const Color(0xFFFED7AA),
-                  textColor: const Color(0xFFEA580C),
-                ),
-              ],
+                  ],
+                );
+
+                final summarySection = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bannerBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: bannerBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: bannerAccent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              isIntegral
+                                  ? Icons.verified_rounded
+                                  : Icons.percent_rounded,
+                              color: bannerAccent,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  tituloVeredito,
+                                  style: TextStyle(
+                                    fontSize: 17.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: bannerAccent,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  subtituloVeredito,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _ResumoAnaliseBox(resumo: resumoTexto),
+                    const SizedBox(height: 10),
+                    _ResumoPontosStrip(
+                      baseTexto:
+                          'Base ${_formatarPorcentagemCompacta(baseNormalizada)}',
+                      favorIntegralTexto:
+                          '+${_formatarNumeroPt(resultado.somaFavorIntegralPp.abs())} p.p.',
+                      favorParcialTexto:
+                          '-${_formatarNumeroPt(resultado.somaFavorParcialPp.abs())} p.p.',
+                    ),
+                  ],
+                );
+
+                if (isWide) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 210,
+                        child: Center(child: donutSection),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(child: summarySection),
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: donutSection),
+                    const SizedBox(height: 16),
+                    summarySection,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 24),
             const Divider(height: 1, color: Color(0xFFE2E8F0)),
             const SizedBox(height: 20),
             const Text(
-              'Pesos Mais Significativos Neste Perfil',
+              'Impacto de cada fator na previsão',
               style: TextStyle(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w700,
@@ -805,26 +819,11 @@ class _ResultadoCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Os 8 fatores que mais pesaram na estimativa para este perfil.',
+              'Principais características deste perfil e quanto cada uma desloca a estimativa.',
               style: TextStyle(
                 fontSize: 13,
                 color: Color(0xFF64748B),
               ),
-            ),
-            const SizedBox(height: 10),
-            const Wrap(
-              spacing: 16,
-              runSpacing: 6,
-              children: [
-                _LegendDot(
-                  color: Color(0xFF16A34A),
-                  label: 'Favorece Integral',
-                ),
-                _LegendDot(
-                  color: Color(0xFFEA580C),
-                  label: 'Favorece Parcial',
-                ),
-              ],
             ),
             const SizedBox(height: 14),
             if (topFatores.isEmpty)
@@ -833,22 +832,204 @@ class _ResultadoCard extends StatelessWidget {
                 style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
               )
             else
-              Column(
-                children: [
-                  for (var i = 0; i < topFatores.length; i++) ...[
-                    _FatorBarRow(
-                      rank: i + 1,
-                      fator: topFatores[i],
-                      maxPeso: maxPeso,
-                      maxImpactoPp: maxImpactoPp,
-                      totalImpactoPp: totalImpactoPp,
-                    ),
-                    if (i < topFatores.length - 1) const SizedBox(height: 12),
-                  ],
-                ],
+              _GraficoDivergenteFatores(
+                fatores: topFatores,
+                totalImpactoPp: totalImpactoPp,
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProbabilidadeDonutChart extends StatelessWidget {
+  const _ProbabilidadeDonutChart({
+    required this.probIntegral,
+    required this.probParcial,
+    required this.isIntegral,
+  });
+
+  final double probIntegral;
+  final double probParcial;
+  final bool isIntegral;
+
+  @override
+  Widget build(BuildContext context) {
+    final winningPct = (isIntegral ? probIntegral : probParcial) * 100.0;
+    final pctTexto =
+        '${winningPct.clamp(0.0, 100.0).toStringAsFixed(1).replaceAll('.', ',')}%';
+    final shortLabel = isIntegral ? 'Integral' : 'Parcial';
+    final accentColor =
+        isIntegral ? const Color(0xFF15803D) : const Color(0xFFEA580C);
+
+    return SizedBox(
+      width: 136,
+      height: 136,
+      child: CustomPaint(
+        painter: _ProbabilidadeDonutPainter(
+          probIntegral: probIntegral,
+          probParcial: probParcial,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                pctTexto,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  color: accentColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                shortLabel,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProbabilidadeDonutPainter extends CustomPainter {
+  const _ProbabilidadeDonutPainter({
+    required this.probIntegral,
+    required this.probParcial,
+  });
+
+  final double probIntegral;
+  final double probParcial;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 14.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..color = const Color(0xFFE2E8F0)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    final total = probIntegral + probParcial;
+    final fracIntegral =
+        total > 0 ? (probIntegral / total).clamp(0.0, 1.0) : 0.5;
+    final fracParcial = (1.0 - fracIntegral).clamp(0.0, 1.0);
+
+    final integralPaint = Paint()
+      ..color = const Color(0xFF16A34A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    final parcialPaint = Paint()
+      ..color = const Color(0xFFF59E0B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    if (fracIntegral >= 0.995) {
+      canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, integralPaint);
+      return;
+    }
+
+    if (fracParcial >= 0.995) {
+      canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, parcialPaint);
+      return;
+    }
+
+    const fullCircle = math.pi * 2;
+    final rawIntegral = fracIntegral * fullCircle;
+    final rawParcial = fracParcial * fullCircle;
+    final gap = math.min(0.24, math.min(rawIntegral, rawParcial) * 0.45);
+    final integralSweep = math.max(0.02, rawIntegral - gap);
+    final parcialSweep = math.max(0.02, rawParcial - gap);
+
+    final startIntegral = -math.pi / 2 + gap / 2;
+    final startParcial = startIntegral + integralSweep + gap;
+
+    canvas.drawArc(rect, startIntegral, integralSweep, false, integralPaint);
+    canvas.drawArc(rect, startParcial, parcialSweep, false, parcialPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProbabilidadeDonutPainter oldDelegate) {
+    return oldDelegate.probIntegral != probIntegral ||
+        oldDelegate.probParcial != probParcial;
+  }
+}
+
+class _ResumoPontosStrip extends StatelessWidget {
+  const _ResumoPontosStrip({
+    required this.baseTexto,
+    required this.favorIntegralTexto,
+    required this.favorParcialTexto,
+  });
+
+  final String baseTexto;
+  final String favorIntegralTexto;
+  final String favorParcialTexto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            baseTexto,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const Text(
+            '|',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFFCBD5E1)),
+          ),
+          Text(
+            favorIntegralTexto,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF15803D),
+            ),
+          ),
+          const Text(
+            '|',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFFCBD5E1)),
+          ),
+          Text(
+            favorParcialTexto,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFEA580C),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -862,28 +1043,28 @@ class _ResumoAnaliseBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFFF0F7FF),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFBFDBFE)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: const Color(0xFF0B3D91).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: const Icon(
               Icons.lightbulb_outline,
               color: Color(0xFF0B3D91),
-              size: 20,
+              size: 18,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -891,17 +1072,17 @@ class _ResumoAnaliseBox extends StatelessWidget {
                 const Text(
                   'Resumo da Análise',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0B3D91),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   resumo,
                   style: const TextStyle(
-                    fontSize: 13.5,
-                    height: 1.45,
+                    fontSize: 13,
+                    height: 1.4,
                     color: Color(0xFF1E293B),
                   ),
                 ),
@@ -910,111 +1091,6 @@ class _ResumoAnaliseBox extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.label,
-    required this.value,
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.textColor,
-  });
-
-  final String label;
-  final String value;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w800,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProbabilityBar extends StatelessWidget {
-  const _ProbabilityBar({
-    required this.label,
-    required this.percentText,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String percentText;
-  final double value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF334155),
-              ),
-            ),
-            Text(
-              percentText,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: value,
-            minHeight: 10,
-            backgroundColor: const Color(0xFFE2E8F0),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1046,6 +1122,7 @@ class _LegendDot extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 12.5,
+            fontWeight: FontWeight.w600,
             color: Color(0xFF475569),
           ),
         ),
@@ -1054,142 +1131,402 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-class _FatorBarRow extends StatelessWidget {
-  const _FatorBarRow({
+class _GraficoDivergenteFatores extends StatelessWidget {
+  const _GraficoDivergenteFatores({
+    required this.fatores,
+    required this.totalImpactoPp,
+  });
+
+  final List<FatorInfluencia> fatores;
+  final double totalImpactoPp;
+
+  static String _formatarPt(double valor) {
+    return valor.toStringAsFixed(1).replaceAll('.', ',');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxAbsPp = fatores.fold<double>(
+      0.0,
+      (prev, f) => math.max(prev, f.impactoPp.abs()),
+    );
+    final maxScaleTexto = _formatarPt(maxAbsPp);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 560;
+        const labelColumnWidth = 210.0;
+        const columnGap = 12.0;
+
+        const headerBar = _DivergenteAxisHeader();
+        final footerBar = _DivergenteScaleFooter(maxScaleTexto: maxScaleTexto);
+
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isWide)
+                Row(
+                  children: [
+                    const SizedBox(width: labelColumnWidth + columnGap),
+                    Expanded(child: headerBar),
+                  ],
+                )
+              else
+                headerBar,
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const SizedBox(height: 8),
+              for (var i = 0; i < fatores.length; i++) ...[
+                _DivergenteFatorRow(
+                  rank: i + 1,
+                  fator: fatores[i],
+                  maxAbsPp: maxAbsPp,
+                  totalImpactoPp: totalImpactoPp,
+                  isWide: isWide,
+                  labelColumnWidth: labelColumnWidth,
+                  columnGap: columnGap,
+                ),
+                if (i < fatores.length - 1) ...[
+                  const SizedBox(height: 6),
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const SizedBox(height: 6),
+                ],
+              ],
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const SizedBox(height: 8),
+              if (isWide)
+                Row(
+                  children: [
+                    const SizedBox(width: labelColumnWidth + columnGap),
+                    Expanded(child: footerBar),
+                  ],
+                )
+              else
+                footerBar,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DivergenteAxisHeader extends StatelessWidget {
+  const _DivergenteAxisHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(
+          child: Text(
+            '← Favorece Bolsa Parcial',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFFEA580C),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            '0',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF64748B),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            'Favorece Bolsa Integral →',
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF16A34A),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DivergenteScaleFooter extends StatelessWidget {
+  const _DivergenteScaleFooter({required this.maxScaleTexto});
+
+  final String maxScaleTexto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '-$maxScaleTexto p.p.',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF94A3B8),
+            ),
+          ),
+        ),
+        const Text(
+          '0',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF64748B),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            '+$maxScaleTexto p.p.',
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF94A3B8),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DivergenteFatorRow extends StatelessWidget {
+  const _DivergenteFatorRow({
     required this.rank,
     required this.fator,
-    required this.maxPeso,
-    required this.maxImpactoPp,
+    required this.maxAbsPp,
     required this.totalImpactoPp,
+    required this.isWide,
+    required this.labelColumnWidth,
+    required this.columnGap,
   });
 
   final int rank;
   final FatorInfluencia fator;
-  final double maxPeso;
-  final double maxImpactoPp;
+  final double maxAbsPp;
   final double totalImpactoPp;
+  final bool isWide;
+  final double labelColumnWidth;
+  final double columnGap;
 
   @override
   Widget build(BuildContext context) {
-    final isIntegral = fator.empurraParaIntegral;
-    final accentColor =
-        isIntegral ? const Color(0xFF16A34A) : const Color(0xFFEA580C);
-    final chipBg =
-        isIntegral ? const Color(0xFFDCFCE7) : const Color(0xFFFFEDD5);
-    final chipTextColor =
-        isIntegral ? const Color(0xFF15803D) : const Color(0xFFC2410C);
-    final bgTint =
-        isIntegral ? const Color(0xFFF0FDF4) : const Color(0xFFFFF7ED);
+    final isNegativo = !fator.empurraParaIntegral || fator.impactoPp < 0;
+    final absPp = fator.impactoPp.abs();
+    final signedPp = isNegativo ? -absPp : absPp;
+    final ratio = maxAbsPp > 0 ? (absPp / maxAbsPp).clamp(0.0, 1.0) : 0.0;
 
     final pesoPct = fator.pesoRelativoPct > 0
         ? fator.pesoRelativoPct
-        : (totalImpactoPp > 0
-            ? (fator.impactoPp.abs() / totalImpactoPp) * 100.0
-            : 0.0);
-
-    final fraction = maxPeso > 0
-        ? (pesoPct / maxPeso).clamp(0.05, 1.0)
-        : (maxImpactoPp > 0
-            ? (fator.impactoPp.abs() / maxImpactoPp).clamp(0.05, 1.0)
-            : 0.0);
-
-    final sinal = isIntegral ? '+' : '-';
+        : (totalImpactoPp > 0 ? (absPp / totalImpactoPp) * 100.0 : 0.0);
+    final pesoLabel = '${pesoPct.toStringAsFixed(1).replaceAll('.', ',')}%';
     final impactoLabel =
-        '$sinal${fator.impactoPp.abs().toStringAsFixed(1).replaceAll('.', ',')} p.p.';
-    final pesoLabel =
-        '${pesoPct.toStringAsFixed(1).replaceAll('.', ',')}% do peso';
-    final direcaoLabel =
-        isIntegral ? 'Favorece Integral' : 'Favorece Parcial';
+        '${signedPp < 0 ? '-' : '+'}${absPp.toStringAsFixed(1).replaceAll('.', ',')} p.p.';
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgTint,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: accentColor.withValues(alpha: 0.22),
+    final labelWidget = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Text(
+            '#$rank ${fator.fator}',
+            maxLines: isWide ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E293B),
+            ),
+          ),
         ),
-      ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            pesoLabel,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF475569),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final trackWidget = _DivergenteBarTrack(
+      isNegativo: isNegativo,
+      ratio: ratio,
+      impactoLabel: impactoLabel,
+    );
+
+    if (isWide) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(width: labelColumnWidth, child: labelWidget),
+            SizedBox(width: columnGap),
+            Expanded(child: trackWidget),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '#$rank',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+          labelWidget,
+          const SizedBox(height: 6),
+          trackWidget,
+        ],
+      ),
+    );
+  }
+}
+
+class _DivergenteBarTrack extends StatelessWidget {
+  const _DivergenteBarTrack({
+    required this.isNegativo,
+    required this.ratio,
+    required this.impactoLabel,
+  });
+
+  final bool isNegativo;
+  final double ratio;
+  final String impactoLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    const orange = Color(0xFFEA580C);
+    const green = Color(0xFF16A34A);
+
+    return Container(
+      height: 28,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (!isNegativo) return const SizedBox.shrink();
+                final halfWidth = constraints.maxWidth;
+                final labelSpace = math.min(66.0, halfWidth * 0.48);
+                final maxBar = math.max(6.0, halfWidth - labelSpace - 6);
+                final barWidth =
+                    ratio > 0 ? math.max(4.0, ratio * maxBar) : 0.0;
+
+                return Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          impactoLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: orange,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Container(
+                        width: barWidth,
+                        height: 16,
+                        decoration: const BoxDecoration(
+                          color: orange,
+                          borderRadius: BorderRadius.horizontal(
+                            left: Radius.circular(5),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  fator.fator,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1E293B),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  direcaoLabel,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: chipTextColor,
-                  ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                pesoLabel,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
-                ),
-              ),
-              Text(
-                impactoLabel,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: accentColor,
-                ),
-              ),
-            ],
+          Container(
+            width: 1.5,
+            height: 28,
+            color: const Color(0xFF94A3B8),
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 7,
-              backgroundColor: Colors.white.withValues(alpha: 0.85),
-              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (isNegativo) return const SizedBox.shrink();
+                final halfWidth = constraints.maxWidth;
+                final labelSpace = math.min(66.0, halfWidth * 0.48);
+                final maxBar = math.max(6.0, halfWidth - labelSpace - 6);
+                final barWidth =
+                    ratio > 0 ? math.max(4.0, ratio * maxBar) : 0.0;
+
+                return Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: barWidth,
+                        height: 16,
+                        decoration: const BoxDecoration(
+                          color: green,
+                          borderRadius: BorderRadius.horizontal(
+                            right: Radius.circular(5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          impactoLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: green,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -1203,124 +1540,127 @@ class _RankingGlobalCard extends StatelessWidget {
 
   final List<CategoriaGlobal> ranking;
 
+  static const List<Color> _segmentColors = [
+    Color(0xFF0B3D91),
+    Color(0xFF00897B),
+    Color(0xFF5C6BC0),
+    Color(0xFFF59E0B),
+    Color(0xFF64748B),
+  ];
+
+  static String _formatarPct(double valor) {
+    return '${valor.toStringAsFixed(1).replaceAll('.', ',')}%';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final maxPeso = ranking.fold<double>(
+    final totalPeso = ranking.fold<double>(
       0.0,
-      (prev, item) => math.max(prev, item.pesoPct),
+      (sum, item) => sum + math.max(0.0, item.pesoPct),
     );
+    final lastPositiveIndex = ranking.lastIndexWhere((item) => item.pesoPct > 0);
 
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: true,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-          childrenPadding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-          leading: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.bar_chart_rounded,
-              color: Color(0xFF2563EB),
-              size: 22,
-            ),
-          ),
-          title: const Text(
-            'Pesos Gerais no Histórico do Prouni',
-            style: TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF0F172A),
-            ),
-          ),
-          subtitle: const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Text(
-              'Compare este perfil com o peso médio de cada característica no histórico.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF64748B),
-              ),
-            ),
-          ),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B3D91).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.bar_chart_rounded,
+                    color: Color(0xFF0B3D91),
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pesos Gerais no Histórico do Prouni',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Importância média de cada categoria no histórico completo.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
-            for (var i = 0; i < ranking.length; i++) ...[
-              _GlobalPesoRow(
-                item: ranking[i],
-                maxPeso: maxPeso,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 26,
+                child: totalPeso <= 0
+                    ? Container(color: const Color(0xFFE2E8F0))
+                    : Row(
+                        children: [
+                          for (var i = 0; i < ranking.length; i++)
+                            if (ranking[i].pesoPct > 0)
+                              Expanded(
+                                flex: math.max(
+                                  1,
+                                  (ranking[i].pesoPct * 10).round(),
+                                ),
+                                child: Tooltip(
+                                  message:
+                                      '${ranking[i].categoria} (${_formatarPct(ranking[i].pesoPct)})',
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: _segmentColors[
+                                          i % _segmentColors.length],
+                                      border: i < lastPositiveIndex
+                                          ? const Border(
+                                              right: BorderSide(
+                                                color: Colors.white,
+                                                width: 1.5,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
               ),
-              if (i < ranking.length - 1) const SizedBox(height: 12),
-            ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 14,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < ranking.length; i++)
+                  _LegendDot(
+                    color: _segmentColors[i % _segmentColors.length],
+                    label:
+                        '${ranking[i].categoria} (${_formatarPct(ranking[i].pesoPct)})',
+                  ),
+              ],
+            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GlobalPesoRow extends StatelessWidget {
-  const _GlobalPesoRow({
-    required this.item,
-    required this.maxPeso,
-  });
-
-  final CategoriaGlobal item;
-  final double maxPeso;
-
-  @override
-  Widget build(BuildContext context) {
-    final fraction =
-        maxPeso > 0 ? (item.pesoPct / maxPeso).clamp(0.05, 1.0) : 0.0;
-    final pesoTexto =
-        '${item.pesoPct.toStringAsFixed(1).replaceAll('.', ',')}%';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                item.categoria,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              pesoTexto,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF2563EB),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 8,
-            backgroundColor: const Color(0xFFE2E8F0),
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2563EB)),
-          ),
-        ),
-      ],
     );
   }
 }
