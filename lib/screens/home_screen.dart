@@ -109,10 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _confirmarExclusao(InscricaoProuni inscricao) async {
-    final id = inscricao.id;
-    if (id == null) return;
-
+  Future<bool> _pedirConfirmacaoExclusao(InscricaoProuni inscricao) async {
     final totalOpcoes = inscricao.opcoesCurso.length;
     final confirmado = await showDialog<bool>(
       context: context,
@@ -139,8 +136,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+    return confirmado == true;
+  }
 
-    if (confirmado != true || !mounted) return;
+  Future<void> _executarExclusao(InscricaoProuni inscricao) async {
+    final id = inscricao.id;
+    if (id == null) return;
 
     try {
       await widget.repository.deletarInscricao(id);
@@ -158,6 +159,12 @@ class _HomeScreenState extends State<HomeScreen> {
         SnackBar(content: Text('Erro ao excluir inscrição: $e')),
       );
     }
+  }
+
+  Future<void> _confirmarExclusao(InscricaoProuni inscricao) async {
+    final confirmado = await _pedirConfirmacaoExclusao(inscricao);
+    if (!confirmado || !mounted) return;
+    await _executarExclusao(inscricao);
   }
 
   @override
@@ -218,14 +225,49 @@ class _HomeScreenState extends State<HomeScreen> {
                         Column(
                           children: [
                             for (var i = 0; i < filtradas.length; i++) ...[
-                              _InscricaoCard(
-                                inscricao: filtradas[i],
-                                onVisualizar: () =>
-                                    _abrirDetalhes(filtradas[i]),
-                                onEditar: () =>
-                                    _abrirFormulario(filtradas[i]),
-                                onExcluir: () =>
-                                    _confirmarExclusao(filtradas[i]),
+                              Dismissible(
+                                key: ValueKey(filtradas[i].id ?? 'item-$i'),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red.shade600,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.white,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Excluir',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                confirmDismiss: (_) =>
+                                    _pedirConfirmacaoExclusao(filtradas[i]),
+                                onDismissed: (_) =>
+                                    _executarExclusao(filtradas[i]),
+                                child: _InscricaoCard(
+                                  inscricao: filtradas[i],
+                                  onVisualizar: () =>
+                                      _abrirDetalhes(filtradas[i]),
+                                  onEditar: () =>
+                                      _abrirFormulario(filtradas[i]),
+                                  onExcluir: () =>
+                                      _confirmarExclusao(filtradas[i]),
+                                ),
                               ),
                               if (i < filtradas.length - 1)
                                 const SizedBox(height: 16),
