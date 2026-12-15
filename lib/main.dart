@@ -2,10 +2,15 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
+import 'models/usuario_perfil.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/firebase_auth_repository.dart';
 import 'repositories/firestore_inscricao_repository.dart';
+import 'repositories/in_memory_auth_repository.dart';
 import 'repositories/in_memory_inscricao_repository.dart';
 import 'repositories/inscricao_repository.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,10 +29,14 @@ Future<void> main() async {
   final InscricaoRepository repository = isFirebaseConnected
       ? FirestoreInscricaoRepository()
       : InMemoryInscricaoRepository();
+  final AuthRepository authRepository = isFirebaseConnected
+      ? FirebaseAuthRepository()
+      : InMemoryAuthRepository();
 
   runApp(
     ProuniApp(
       repository: repository,
+      authRepository: authRepository,
       isFirebaseConnected: isFirebaseConnected,
     ),
   );
@@ -37,10 +46,12 @@ class ProuniApp extends StatelessWidget {
   const ProuniApp({
     super.key,
     required this.repository,
+    required this.authRepository,
     required this.isFirebaseConnected,
   });
 
   final InscricaoRepository repository;
+  final AuthRepository authRepository;
   final bool isFirebaseConnected;
 
   @override
@@ -107,10 +118,54 @@ class ProuniApp extends StatelessWidget {
           ),
         ),
       ),
-      home: HomeScreen(
+      home: _AuthGate(
         repository: repository,
+        authRepository: authRepository,
         isFirebaseConnected: isFirebaseConnected,
       ),
+    );
+  }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate({
+    required this.repository,
+    required this.authRepository,
+    required this.isFirebaseConnected,
+  });
+
+  final InscricaoRepository repository;
+  final AuthRepository authRepository;
+  final bool isFirebaseConnected;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<UsuarioPerfil?>(
+      stream: authRepository.usuarioAtualStream,
+      initialData: authRepository.usuarioAtual,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Scaffold(
+            backgroundColor: Color(0xFFF4F6FA),
+            body: Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        final usuario = snapshot.data;
+        if (usuario == null) {
+          return LoginScreen(authRepository: authRepository);
+        }
+
+        return HomeScreen(
+          repository: repository,
+          authRepository: authRepository,
+          usuario: usuario,
+          isFirebaseConnected: isFirebaseConnected,
+        );
+      },
     );
   }
 }

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../models/inscricao_prouni.dart';
 import '../models/opcao_curso.dart';
+import '../models/usuario_perfil.dart';
+import '../repositories/auth_repository.dart';
 import '../repositories/inscricao_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import 'inscricao_detail_screen.dart';
 import 'inscricao_form_screen.dart';
+import 'perfil_screen.dart';
 import 'simulador_bolsa_screen.dart';
 
 enum _FiltroElegibilidade {
@@ -22,10 +25,14 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.repository,
+    required this.authRepository,
+    required this.usuario,
     required this.isFirebaseConnected,
   });
 
   final InscricaoRepository repository;
+  final AuthRepository authRepository;
+  final UsuarioPerfil usuario;
   final bool isFirebaseConnected;
 
   @override
@@ -100,6 +107,17 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => const SimuladorBolsaScreen(),
+      ),
+    );
+  }
+
+  Future<void> _abrirPerfil() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PerfilScreen(
+          authRepository: widget.authRepository,
+          usuario: widget.usuario,
+        ),
       ),
     );
   }
@@ -195,6 +213,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _HeroHeaderCard(
+                        primeiroNome: widget.usuario.primeiroNome,
+                        onAbrirPerfil: _abrirPerfil,
                         onNovaInscricao: () => _abrirFormulario(),
                         onAbrirSimulador: _abrirSimulador,
                       ),
@@ -299,10 +319,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _HeroHeaderCard extends StatelessWidget {
   const _HeroHeaderCard({
+    required this.primeiroNome,
+    required this.onAbrirPerfil,
     required this.onNovaInscricao,
     required this.onAbrirSimulador,
   });
 
+  final String primeiroNome;
+  final VoidCallback onAbrirPerfil;
   final VoidCallback onNovaInscricao;
   final VoidCallback onAbrirSimulador;
 
@@ -376,6 +400,28 @@ class _HeroHeaderCard extends StatelessWidget {
             ],
           );
 
+          final perfilPillButton = OutlinedButton.icon(
+            onPressed: onAbrirPerfil,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.45),
+                width: 1.2,
+              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            icon: const Icon(Icons.account_circle_outlined, size: 20),
+            label: Text('Olá, $primeiroNome'),
+          );
+
           final simuladorButton = OutlinedButton.icon(
             onPressed: onAbrirSimulador,
             style: OutlinedButton.styleFrom(
@@ -420,8 +466,10 @@ class _HeroHeaderCard extends StatelessWidget {
           final actionsWrap = Wrap(
             spacing: 12,
             runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             alignment: isCompact ? WrapAlignment.start : WrapAlignment.end,
             children: [
+              perfilPillButton,
               simuladorButton,
               actionButton,
             ],
