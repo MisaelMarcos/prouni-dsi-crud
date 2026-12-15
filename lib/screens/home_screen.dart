@@ -332,15 +332,16 @@ class _HeroHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobilePadding = MediaQuery.sizeOf(context).width < 600;
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobilePadding ? 16 : 24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF0B3D91), Color(0xFF1565C0)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(isMobilePadding ? 16 : 20),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0B3D91).withValues(alpha: 0.22),
@@ -351,7 +352,125 @@ class _HeroHeaderCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 600;
           final isCompact = constraints.maxWidth < 720;
+
+          if (isMobile) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.school_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Portal Prouni',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: onAbrirPerfil,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        textStyle: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      icon: const Icon(Icons.account_circle_outlined, size: 16),
+                      label: Text(primeiroNome),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onAbrirSimulador,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        icon: const Icon(Icons.auto_graph_rounded, size: 17),
+                        label: const Text('Simulador'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: onNovaInscricao,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF0B3D91),
+                          elevation: 1,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Nova Inscrição'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          }
 
           final titleBlock = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,9 +680,10 @@ class _KpiSummaryGrid extends StatelessWidget {
           );
         }
 
-        final columns = width >= 500 ? 2 : 1;
-        const spacing = 12.0;
+        const columns = 2;
+        const spacing = 10.0;
         final itemWidth = (width - spacing * (columns - 1)) / columns;
+        final compactCard = width < 560;
 
         return Wrap(
           spacing: spacing,
@@ -572,7 +692,7 @@ class _KpiSummaryGrid extends StatelessWidget {
             for (final data in cards)
               SizedBox(
                 width: itemWidth,
-                child: _KpiCard(data: data),
+                child: _KpiCard(data: data, compact: compactCard),
               ),
           ],
         );
@@ -596,48 +716,53 @@ class _KpiData {
 }
 
 class _KpiCard extends StatelessWidget {
-  const _KpiCard({required this.data});
+  const _KpiCard({required this.data, this.compact = false});
 
   final _KpiData data;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(compact ? 12 : 18),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(11),
+              padding: EdgeInsets.all(compact ? 8 : 11),
               decoration: BoxDecoration(
                 color: data.accentColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(data.icon, color: data.accentColor, size: 22),
+              child: Icon(
+                data.icon,
+                color: data.accentColor,
+                size: compact ? 18 : 22,
+              ),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: compact ? 10 : 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     data.value,
-                    style: const TextStyle(
-                      fontSize: 22,
+                    style: TextStyle(
+                      fontSize: compact ? 18 : 22,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: const Color(0xFF0F172A),
                       height: 1.1,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     data.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
+                    style: TextStyle(
+                      fontSize: compact ? 11.5 : 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: const Color(0xFF64748B),
                     ),
                   ),
                 ],
