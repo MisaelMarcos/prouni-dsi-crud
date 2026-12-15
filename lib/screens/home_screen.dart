@@ -6,6 +6,7 @@ import '../repositories/inscricao_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import 'inscricao_detail_screen.dart';
 import 'inscricao_form_screen.dart';
+import 'simulador_bolsa_screen.dart';
 
 enum _FiltroElegibilidade {
   todas('Todas'),
@@ -91,6 +92,14 @@ class _HomeScreenState extends State<HomeScreen> {
           repository: widget.repository,
           inscricao: inscricao,
         ),
+      ),
+    );
+  }
+
+  Future<void> _abrirSimulador() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => const SimuladorBolsaScreen(),
       ),
     );
   }
@@ -187,6 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       _HeroHeaderCard(
                         onNovaInscricao: () => _abrirFormulario(),
+                        onAbrirSimulador: _abrirSimulador,
                       ),
                       const SizedBox(height: 20),
                       _KpiSummaryGrid(inscricoes: todas),
@@ -290,9 +300,11 @@ class _HomeScreenState extends State<HomeScreen> {
 class _HeroHeaderCard extends StatelessWidget {
   const _HeroHeaderCard({
     required this.onNovaInscricao,
+    required this.onAbrirSimulador,
   });
 
   final VoidCallback onNovaInscricao;
+  final VoidCallback onAbrirSimulador;
 
   @override
   Widget build(BuildContext context) {
@@ -364,6 +376,28 @@ class _HeroHeaderCard extends StatelessWidget {
             ],
           );
 
+          final simuladorButton = OutlinedButton.icon(
+            onPressed: onAbrirSimulador,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.72),
+                width: 1.4,
+              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            icon: const Icon(Icons.auto_graph_rounded, size: 20),
+            label: const Text('Simulador de Bolsa'),
+          );
+
           final actionButton = ElevatedButton.icon(
             onPressed: onNovaInscricao,
             style: ElevatedButton.styleFrom(
@@ -383,13 +417,23 @@ class _HeroHeaderCard extends StatelessWidget {
             label: const Text('Nova Inscrição'),
           );
 
+          final actionsWrap = Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: isCompact ? WrapAlignment.start : WrapAlignment.end,
+            children: [
+              simuladorButton,
+              actionButton,
+            ],
+          );
+
           if (isCompact) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 titleBlock,
                 const SizedBox(height: 18),
-                SizedBox(width: double.infinity, child: actionButton),
+                actionsWrap,
               ],
             );
           }
@@ -399,7 +443,7 @@ class _HeroHeaderCard extends StatelessWidget {
             children: [
               Expanded(child: titleBlock),
               const SizedBox(width: 20),
-              actionButton,
+              actionsWrap,
             ],
           );
         },

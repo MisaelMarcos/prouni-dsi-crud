@@ -1,0 +1,190 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+const String _defaultApiUrl = String.fromEnvironment(
+  'ML_API_URL',
+  defaultValue: 'http://127.0.0.1:8000',
+);
+
+class SimulacaoInput {
+  const SimulacaoInput({
+    required this.idadeReal,
+    required this.sexo,
+    required this.raca,
+    required this.pcd,
+    required this.regiao,
+    required this.turno,
+    required this.areaCurso,
+  });
+
+  final int idadeReal;
+  final String sexo;
+  final String raca;
+  final String pcd;
+  final String regiao;
+  final String turno;
+  final String areaCurso;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'idade_real': idadeReal,
+      'sexo': sexo,
+      'raca': raca,
+      'pcd': pcd,
+      'regiao': regiao,
+      'turno': turno,
+      'area_curso': areaCurso,
+    };
+  }
+}
+
+class FatorInfluencia {
+  const FatorInfluencia({
+    required this.fator,
+    required this.impacto,
+    required this.direcao,
+  });
+
+  final String fator;
+  final double impacto;
+  final String direcao;
+
+  bool get empurraParaIntegral {
+    final dir = direcao.trim();
+    if (dir == '+') return true;
+    if (dir == '-') return false;
+    return impacto >= 0;
+  }
+
+  factory FatorInfluencia.fromJson(Map<String, dynamic> json) {
+    return FatorInfluencia(
+      fator: (json['fator'] ?? '').toString(),
+      impacto: (json['impacto'] as num?)?.toDouble() ?? 0.0,
+      direcao: (json['direcao'] ?? '+').toString(),
+    );
+  }
+}
+
+class SimulacaoResultado {
+  const SimulacaoResultado({
+    required this.previsao,
+    required this.classeCodigo,
+    required this.probabilidadeIntegral,
+    required this.probabilidadeParcial,
+    required this.valorBase,
+    required this.fatores,
+  });
+
+  final String previsao;
+  final int classeCodigo;
+  final double probabilidadeIntegral;
+  final double probabilidadeParcial;
+  final double valorBase;
+  final List<FatorInfluencia> fatores;
+
+  bool get isBolsaIntegral =>
+      classeCodigo == 1 || previsao.toLowerCase().contains('integral');
+
+  factory SimulacaoResultado.fromJson(Map<String, dynamic> json) {
+    final rawFatores = json['fatores'] as List<dynamic>? ?? const [];
+    return SimulacaoResultado(
+      previsao: (json['previsao'] ?? '').toString(),
+      classeCodigo: (json['classe_codigo'] as num?)?.toInt() ?? 0,
+      probabilidadeIntegral:
+          (json['probabilidade_integral'] as num?)?.toDouble() ?? 0.0,
+      probabilidadeParcial:
+          (json['probabilidade_parcial'] as num?)?.toDouble() ?? 0.0,
+      valorBase: (json['valor_base'] as num?)?.toDouble() ?? 0.5,
+      fatores: rawFatores
+          .whereType<Map>()
+          .map(
+            (item) => FatorInfluencia.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class SimuladorException implements Exception {
+  const SimuladorException(this.mensagem);
+
+  final String mensagem;
+
+  @override
+  String toString() => mensagem;
+}
+
+class SimuladorService {
+  SimuladorService({
+    String? baseUrl,
+    http.Client? client,
+  })  : baseUrl = _normalizeBaseUrl(baseUrl ?? _defaultApiUrl),
+        _client = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  static String _normalizeBaseUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return 'http://127.0.0.1:8000';
+    return trimmed.endsWith('/')
+        ? trimmed.substring(0, trimmed.length - 1)
+        : trimmed;
+  }
+
+  Future<SimulacaoResultado> simular(SimulacaoInput input) async {
+    final uri = Uri.parse('$baseUrl/predict');
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(input.toJson()),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final bodyText = utf8.decode(response.bodyBytes);
+        final decoded = jsonDecode(bodyText);
+        if (decoded is! Map) {
+          throw const SimuladorException(
+            'A resposta recebida não está no formato esperado. Tente novamente.',
+          );
+        }
+        return SimulacaoResultado.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+      }
+
+      throw const SimuladorException(
+        'Não foi possível concluir a simulação no momento. Verifique os dados e tente novamente.',
+      );
+    } on SimuladorException {
+      rethrow;
+    } on TimeoutException {
+      throw const SimuladorException(
+        'O serviço de simulação demorou para responder. Verifique se o servidor local está ativo e tente novamente.',
+      );
+    } on http.ClientException {
+      throw const SimuladorException(
+        'Não foi possível conectar ao serviço de simulação. Verifique se o servidor local está em execução.',
+      );
+    } on FormatException {
+      throw const SimuladorException(
+        'Não foi possível interpretar o resultado da simulação. Tente novamente.',
+      );
+    } catch (_) {
+      throw const SimuladorException(
+        'Serviço de simulação indisponível no momento. Verifique se o servidor local está ativo e tente novamente.',
+      );
+    }
+  }
+
+  void dispose() {
+    _client.close();
+  }
+}
