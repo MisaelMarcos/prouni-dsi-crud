@@ -10,7 +10,7 @@ services:
         FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
         FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-}
         FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
-        ML_API_URL: ${ML_API_URL:-http://127.0.0.1:8000}
+        ML_API_URL: ${ML_API_URL:-https://prouni-pisi3-ml.onrender.com}
     ports:
       - "8080:80"
     restart: unless-stopped

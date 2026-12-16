@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 const String _defaultApiUrl = String.fromEnvironment(
   'ML_API_URL',
-  defaultValue: 'http://127.0.0.1:8000',
+  defaultValue: 'https://prouni-pisi3-ml.onrender.com',
 );
 
 class SimulacaoInput {
@@ -186,7 +186,7 @@ class SimuladorService {
 
   static String _normalizeBaseUrl(String url) {
     final trimmed = url.trim();
-    if (trimmed.isEmpty) return 'http://127.0.0.1:8000';
+    if (trimmed.isEmpty) return 'https://prouni-pisi3-ml.onrender.com';
     return trimmed.endsWith('/')
         ? trimmed.substring(0, trimmed.length - 1)
         : trimmed;
@@ -201,7 +201,7 @@ class SimuladorService {
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode(input.toJson()),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 45));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final bodyText = utf8.decode(response.bodyBytes);
@@ -223,11 +223,11 @@ class SimuladorService {
       rethrow;
     } on TimeoutException {
       throw const SimuladorException(
-        'O serviço de simulação demorou para responder. Verifique se o servidor local está ativo e tente novamente.',
+        'O serviço de simulação está iniciando e demorou um pouco para responder. Tente novamente em alguns segundos.',
       );
     } on http.ClientException {
       throw const SimuladorException(
-        'Não foi possível conectar ao serviço de simulação. Verifique se o servidor local está em execução.',
+        'Não foi possível conectar ao serviço de simulação no momento. Verifique sua conexão e tente novamente.',
       );
     } on FormatException {
       throw const SimuladorException(
@@ -235,7 +235,7 @@ class SimuladorService {
       );
     } catch (_) {
       throw const SimuladorException(
-        'Serviço de simulação indisponível no momento. Verifique se o servidor local está ativo e tente novamente.',
+        'Serviço de simulação indisponível no momento. Tente novamente em instantes.',
       );
     }
   }

@@ -14,7 +14,7 @@ ARG FIREBASE_MESSAGING_SENDER_ID=""
 ARG FIREBASE_PROJECT_ID=""
 ARG FIREBASE_AUTH_DOMAIN=""
 ARG FIREBASE_STORAGE_BUCKET=""
-ARG ML_API_URL="http://127.0.0.1:8000"
+ARG ML_API_URL="https://prouni-pisi3-ml.onrender.com"
 
 RUN flutter build web --release \
   --dart-define=FIREBASE_API_KEY=${FIREBASE_API_KEY} \
