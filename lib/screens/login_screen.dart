@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../repositories/auth_repository.dart';
+import '../repositories/storage_repository.dart';
 import 'cadastro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.authRepository,
+    required this.storageRepository,
   });
 
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -64,7 +67,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _abrirCadastro() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => CadastroScreen(authRepository: widget.authRepository),
+        builder: (_) => CadastroScreen(
+          authRepository: widget.authRepository,
+          storageRepository: widget.storageRepository,
+        ),
       ),
     );
   }

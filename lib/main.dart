@@ -165,7 +165,10 @@ class _AuthGate extends StatelessWidget {
 
         final usuario = snapshot.data;
         if (usuario == null) {
-          return LoginScreen(authRepository: authRepository);
+          return LoginScreen(
+            authRepository: authRepository,
+            storageRepository: storageRepository,
+          );
         }
 
         return HomeScreen(

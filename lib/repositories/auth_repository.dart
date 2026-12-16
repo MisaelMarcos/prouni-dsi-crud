@@ -24,6 +24,7 @@ abstract class AuthRepository {
     required String email,
     required String senha,
     String? uf,
+    String? fotoUrl,
   });
 
   Future<UsuarioPerfil> atualizarPerfil({

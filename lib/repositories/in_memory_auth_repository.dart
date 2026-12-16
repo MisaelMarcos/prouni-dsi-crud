@@ -58,11 +58,15 @@ class InMemoryAuthRepository implements AuthRepository {
     required String email,
     required String senha,
     String? uf,
+    String? fotoUrl,
   }) async {
     final nomeLimpo = nome.trim();
     final emailLimpo = email.trim();
     final emailNormalizado = emailLimpo.toLowerCase();
     final ufLimpa = (uf != null && uf.trim().isNotEmpty) ? uf.trim() : null;
+    final fotoLimpa = (fotoUrl != null && fotoUrl.trim().isNotEmpty)
+        ? fotoUrl.trim()
+        : null;
 
     if (nomeLimpo.isEmpty) {
       throw const AuthException('Informe seu nome completo.');
@@ -82,6 +86,7 @@ class InMemoryAuthRepository implements AuthRepository {
       nome: nomeLimpo,
       email: emailLimpo,
       uf: ufLimpa,
+      fotoUrl: fotoLimpa,
       criadoEm: DateTime.now(),
     );
 

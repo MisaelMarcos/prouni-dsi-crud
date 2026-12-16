@@ -1,15 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/inscricao_prouni.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/storage_repository.dart';
 
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({
     super.key,
     required this.authRepository,
+    required this.storageRepository,
   });
 
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
 
   @override
   State<CadastroScreen> createState() => _CadastroScreenState();
@@ -23,6 +29,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
   final _confirmarSenhaController = TextEditingController();
 
   String? _ufSelecionada;
+  Uint8List? _fotoBytes;
+  String _fotoContentType = 'image/jpeg';
   bool _ocultarSenha = true;
   bool _ocultarConfirmacao = true;
   bool _carregando = false;
@@ -37,9 +45,85 @@ class _CadastroScreenState extends State<CadastroScreen> {
     super.dispose();
   }
 
+  Future<ImageSource?> _selecionarOrigemFoto() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Escolher foto',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Tirar foto com a câmera'),
+                onTap: () => Navigator.of(context).pop(ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Escolher da galeria'),
+                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _selecionarFoto() async {
+    final origem = await _selecionarOrigemFoto();
+    if (origem == null || !mounted) return;
+
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: origem,
+        maxWidth: 800,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+
+      setState(() {
+        _fotoBytes = bytes;
+        _fotoContentType = picked.mimeType ?? 'image/jpeg';
+        _mensagemErro = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _mensagemErro =
+            'Não foi possível carregar a foto selecionada. Tente novamente.',
+      );
+    }
+  }
+
   Future<void> _criarConta() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+
+    if (_fotoBytes == null) {
+      setState(
+        () => _mensagemErro =
+            'Adicione uma foto de perfil (câmera ou galeria) para concluir o cadastro.',
+      );
+      return;
+    }
 
     setState(() {
       _carregando = true;
@@ -47,14 +131,25 @@ class _CadastroScreenState extends State<CadastroScreen> {
     });
 
     try {
+      final fotoUrl = await widget.storageRepository.uploadImagem(
+        bytes: _fotoBytes!,
+        caminhoArquivo:
+            'perfis/cadastro_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        contentType: _fotoContentType,
+      );
+
       await widget.authRepository.cadastrar(
         nome: _nomeController.text.trim(),
         email: _emailController.text.trim(),
         senha: _senhaController.text,
         uf: _ufSelecionada,
+        fotoUrl: fotoUrl,
       );
       if (!mounted) return;
       Navigator.of(context).popUntil((r) => r.isFirst);
+    } on StorageException catch (e) {
+      if (!mounted) return;
+      setState(() => _mensagemErro = e.message);
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _mensagemErro = e.message);
@@ -108,6 +203,50 @@ class _CadastroScreenState extends State<CadastroScreen> {
                             fontSize: 14,
                             color: Color(0xFF475569),
                             height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Center(
+                          child: Column(
+                            children: [
+                              CircleAvatar(
+                                radius: 40,
+                                backgroundColor: const Color(0xFF0B3D91)
+                                    .withValues(alpha: 0.10),
+                                backgroundImage: _fotoBytes != null
+                                    ? MemoryImage(_fotoBytes!)
+                                    : null,
+                                child: _fotoBytes == null
+                                    ? const Icon(
+                                        Icons.person_outline,
+                                        size: 36,
+                                        color: Color(0xFF0B3D91),
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: _carregando ? null : _selecionarFoto,
+                                icon: const Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  _fotoBytes == null
+                                      ? 'Adicionar Foto'
+                                      : 'Trocar Foto',
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF0B3D91),
+                                  side: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 22),

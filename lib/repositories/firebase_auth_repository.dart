@@ -161,12 +161,16 @@ class FirebaseAuthRepository implements AuthRepository {
     required String email,
     required String senha,
     String? uf,
+    String? fotoUrl,
   }) async {
     _emCadastro = true;
     try {
       final nomeLimpo = nome.trim();
       final emailLimpo = email.trim();
       final ufLimpa = (uf != null && uf.trim().isNotEmpty) ? uf.trim() : null;
+      final fotoLimpa = (fotoUrl != null && fotoUrl.trim().isNotEmpty)
+          ? fotoUrl.trim()
+          : null;
 
       final credential = await _auth.createUserWithEmailAndPassword(
         email: emailLimpo,
@@ -178,12 +182,20 @@ class FirebaseAuthRepository implements AuthRepository {
       }
 
       await user.updateDisplayName(nomeLimpo);
+      if (fotoLimpa != null) {
+        try {
+          await user.updatePhotoURL(fotoLimpa);
+        } catch (_) {
+          // Mantém o cadastro mesmo se a atualização da foto na conta falhar.
+        }
+      }
 
       final perfil = UsuarioPerfil(
         uid: user.uid,
         nome: nomeLimpo,
         email: user.email ?? emailLimpo,
         uf: ufLimpa,
+        fotoUrl: fotoLimpa,
         criadoEm: user.metadata.creationTime ?? DateTime.now(),
       );
 
