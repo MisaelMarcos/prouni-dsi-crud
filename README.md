@@ -20,24 +20,13 @@ Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao
 - **Mapa de Inscrições (`flutter_map` + OpenStreetMap):** mapa interativo do Brasil exibindo marcadores ao vivo agrupados por UF a partir do Firestore via `InscricaoRepository`, com resumo em tempo real e detalhamento dos candidatos por estado.
 - **Testes Unitários:** 12 testes automatizados (`test/inscricao_repository_test.dart` e `test/auth_repository_test.dart`).
 
-## Como Executar com Docker
-1. Copie `.env.example` para `.env` e preencha as credenciais do Firebase e do Supabase:
-   ```env
-   FIREBASE_API_KEY=...
-   FIREBASE_APP_ID=...
-   FIREBASE_MESSAGING_SENDER_ID=...
-   FIREBASE_PROJECT_ID=...
-   FIREBASE_AUTH_DOMAIN=...
-   FIREBASE_STORAGE_BUCKET=...
-   ML_API_URL=https://prouni-pisi3-ml.onrender.com
-   SUPABASE_URL=...
-   SUPABASE_ANON_KEY=...
-   SUPABASE_BUCKET=fotos
-   ```
-2. No Firebase Console, ative **Authentication (E-mail/senha)** e crie o **Firestore Database**.
-3. No Supabase, crie o bucket público `fotos` com política de acesso liberada.
-4. Suba o container:
+## Como Executar com Docker (pronto para avaliação)
+> **Nota para avaliação acadêmica:** as credenciais públicas de cliente do **Firebase Web**, a **Publishable Key do Supabase Storage** e a URL da **API de ML no Render** já estão pré-configuradas (*hardcoded* como `defaultValue` em `lib/firebase_options.dart`, `lib/repositories/supabase_storage_repository.dart` e `lib/services/simulador_service.dart`) justamente para facilitar a execução imediata pelos professores, sem necessidade de criar arquivo `.env`. Caso deseje usar outro ambiente, todos os valores continuam aceitando sobrescrita via `--dart-define` / `.env` (modelo em `.env.example`).
+
+1. Clone o repositório e suba o container diretamente:
    ```bash
    docker compose up --build -d
    ```
-5. Acesse em `http://127.0.0.1:8080`.
+2. Acesse em `http://127.0.0.1:8080`.
+
+*(Ou, se tiver o Flutter SDK instalado localmente, basta rodar `flutter pub get && flutter run -d chrome`).*

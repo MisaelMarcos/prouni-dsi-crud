@@ -5,12 +5,20 @@ import 'package:http/http.dart' as http;
 
 import 'storage_repository.dart';
 
-const String _envSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const String _envSupabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-const String _envSupabaseBucket = String.fromEnvironment(
-  'SUPABASE_BUCKET',
-  defaultValue: 'fotos',
-);
+// Chaves publicas de cliente (pre-configuradas para facilitar a avaliacao academica;
+// podem ser sobrescritas via --dart-define em tempo de build).
+const String _rawSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const String _rawSupabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const String _rawSupabaseBucket = String.fromEnvironment('SUPABASE_BUCKET');
+
+const String _envSupabaseUrl = _rawSupabaseUrl != ''
+    ? _rawSupabaseUrl
+    : 'https://ulctzqqdpnvznynigsyv.supabase.co';
+const String _envSupabaseAnonKey = _rawSupabaseAnonKey != ''
+    ? _rawSupabaseAnonKey
+    : 'sb_publishable_NseSTTjBdgtLRrBtWtc3AA_PnzLkVT-';
+const String _envSupabaseBucket =
+    _rawSupabaseBucket != '' ? _rawSupabaseBucket : 'fotos';
 
 class SupabaseStorageRepository implements StorageRepository {
   SupabaseStorageRepository({
