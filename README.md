@@ -17,6 +17,7 @@ Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao
   - **Coleção de entidades fracas:** `List<OpcaoCurso>` (subcoleção `inscricoes/{id}/opcoes_curso`), com operações atômicas via `WriteBatch` e **exclusão em cascata**.
 - **Arquitetura em Camadas:** nenhuma tela acessa Firebase ou Supabase diretamente; conversão explícita entre objetos Dart e JSON (`toMap`/`fromMap`).
 - **Simulador de Bolsa (API REST + Gráficos):** tela interativa conectada via REST ao modelo Random Forest + SHAP hospedado em https://prouni-pisi3-ml.onrender.com/predict, exibindo gráfico de rosca, gráfico de barras divergentes com os fatores mais influentes e barra empilhada dos pesos históricos.
+- **Mapa de Inscrições (`flutter_map` + OpenStreetMap):** mapa interativo do Brasil exibindo marcadores ao vivo agrupados por UF a partir do Firestore via `InscricaoRepository`, com resumo em tempo real e detalhamento dos candidatos por estado.
 - **Testes Unitários:** 12 testes automatizados (`test/inscricao_repository_test.dart` e `test/auth_repository_test.dart`).
 
 ## Como Executar com Docker

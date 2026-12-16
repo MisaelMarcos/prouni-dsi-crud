@@ -9,6 +9,7 @@ import '../repositories/storage_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import 'inscricao_detail_screen.dart';
 import 'inscricao_form_screen.dart';
+import 'mapa_inscricoes_screen.dart';
 import 'perfil_screen.dart';
 import 'simulador_bolsa_screen.dart';
 
@@ -111,6 +112,17 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => const SimuladorBolsaScreen(),
+      ),
+    );
+  }
+
+  Future<void> _abrirMapa() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => MapaInscricoesScreen(
+          repository: widget.repository,
+          storageRepository: widget.storageRepository,
+        ),
       ),
     );
   }
@@ -223,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onAbrirPerfil: _abrirPerfil,
                         onNovaInscricao: () => _abrirFormulario(),
                         onAbrirSimulador: _abrirSimulador,
+                        onAbrirMapa: _abrirMapa,
                       ),
                       const SizedBox(height: 20),
                       _KpiSummaryGrid(inscricoes: todas),
@@ -329,12 +342,14 @@ class _HeroHeaderCard extends StatelessWidget {
     required this.onAbrirPerfil,
     required this.onNovaInscricao,
     required this.onAbrirSimulador,
+    required this.onAbrirMapa,
   });
 
   final String primeiroNome;
   final VoidCallback onAbrirPerfil;
   final VoidCallback onNovaInscricao;
   final VoidCallback onAbrirSimulador;
+  final VoidCallback onAbrirMapa;
 
   @override
   Widget build(BuildContext context) {
@@ -425,6 +440,36 @@ class _HeroHeaderCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
+                        onPressed: onAbrirMapa,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                          backgroundColor: Colors.white.withValues(alpha: 0.08),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        icon: const Icon(Icons.map_outlined, size: 16),
+                        label: const Text(
+                          'Mapa',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
                         onPressed: onAbrirSimulador,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
@@ -433,7 +478,7 @@ class _HeroHeaderCard extends StatelessWidget {
                           ),
                           backgroundColor: Colors.white.withValues(alpha: 0.08),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 6,
                             vertical: 10,
                           ),
                           shape: RoundedRectangleBorder(
@@ -441,14 +486,18 @@ class _HeroHeaderCard extends StatelessWidget {
                           ),
                           textStyle: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: 12.5,
                           ),
                         ),
-                        icon: const Icon(Icons.auto_graph_rounded, size: 17),
-                        label: const Text('Simulador'),
+                        icon: const Icon(Icons.auto_graph_rounded, size: 16),
+                        label: const Text(
+                          'Simulador',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: onNovaInscricao,
@@ -457,7 +506,7 @@ class _HeroHeaderCard extends StatelessWidget {
                           foregroundColor: const Color(0xFF0B3D91),
                           elevation: 1,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 6,
                             vertical: 10,
                           ),
                           shape: RoundedRectangleBorder(
@@ -465,11 +514,15 @@ class _HeroHeaderCard extends StatelessWidget {
                           ),
                           textStyle: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: 12.5,
                           ),
                         ),
-                        icon: const Icon(Icons.add_rounded, size: 17),
-                        label: const Text('Nova Inscrição'),
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text(
+                          'Nova',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],
@@ -547,6 +600,28 @@ class _HeroHeaderCard extends StatelessWidget {
             label: Text('Olá, $primeiroNome'),
           );
 
+          final mapaButton = OutlinedButton.icon(
+            onPressed: onAbrirMapa,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: 0.72),
+                width: 1.4,
+              ),
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            icon: const Icon(Icons.map_outlined, size: 20),
+            label: const Text('Mapa'),
+          );
+
           final simuladorButton = OutlinedButton.icon(
             onPressed: onAbrirSimulador,
             style: OutlinedButton.styleFrom(
@@ -595,6 +670,7 @@ class _HeroHeaderCard extends StatelessWidget {
             alignment: isCompact ? WrapAlignment.start : WrapAlignment.end,
             children: [
               perfilPillButton,
+              mapaButton,
               simuladorButton,
               actionButton,
             ],
