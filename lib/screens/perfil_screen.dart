@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -29,8 +31,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
   late UsuarioPerfil _perfilAtual;
   String? _ufSelecionada;
   String? _fotoUrl;
+  Uint8List? _fotoBytesPendente;
+  String _fotoContentTypePendente = 'image/jpeg';
   bool _salvando = false;
-  bool _enviandoFoto = false;
   bool _saindo = false;
   String? _mensagemErro;
 
@@ -62,21 +65,34 @@ class _PerfilScreenState extends State<PerfilScreen> {
     });
 
     try {
+      String? urlFinal = _fotoUrl;
+      if (_fotoBytesPendente != null) {
+        urlFinal = await widget.storageRepository.uploadImagem(
+          bytes: _fotoBytesPendente!,
+          caminhoArquivo: 'perfis/${widget.usuario.uid}.jpg',
+          contentType: _fotoContentTypePendente,
+        );
+      }
+
       final atualizado = await widget.authRepository.atualizarPerfil(
         nome: _nomeController.text.trim(),
         uf: _ufSelecionada,
-        fotoUrl: _fotoUrl,
+        fotoUrl: urlFinal,
       );
       if (!mounted) return;
       setState(() {
         _perfilAtual = atualizado;
-        _fotoUrl = atualizado.fotoUrl ?? _fotoUrl;
+        _fotoUrl = atualizado.fotoUrl ?? urlFinal;
+        _fotoBytesPendente = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Alterações do perfil salvas com sucesso.'),
         ),
       );
+    } on StorageException catch (e) {
+      if (!mounted) return;
+      setState(() => _mensagemErro = e.message);
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() => _mensagemErro = e.message);
@@ -148,51 +164,16 @@ class _PerfilScreenState extends State<PerfilScreen> {
       if (!mounted) return;
 
       setState(() {
-        _enviandoFoto = true;
+        _fotoBytesPendente = bytes;
+        _fotoContentTypePendente = picked.mimeType ?? 'image/jpeg';
         _mensagemErro = null;
       });
-
-      final url = await widget.storageRepository.uploadImagem(
-        bytes: bytes,
-        caminhoArquivo: 'perfis/${widget.usuario.uid}.jpg',
-        contentType: picked.mimeType ?? 'image/jpeg',
-      );
-
-      final nomeAtual = _nomeController.text.trim().isNotEmpty
-          ? _nomeController.text.trim()
-          : _perfilAtual.nome;
-      final atualizado = await widget.authRepository.atualizarPerfil(
-        nome: nomeAtual,
-        uf: _ufSelecionada,
-        fotoUrl: url,
-      );
-
-      if (!mounted) return;
-      setState(() {
-        _perfilAtual = atualizado;
-        _fotoUrl = atualizado.fotoUrl ?? url;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Foto de perfil atualizada!'),
-        ),
-      );
-    } on StorageException catch (e) {
-      if (!mounted) return;
-      setState(() => _mensagemErro = e.message);
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _mensagemErro = e.message);
     } catch (_) {
       if (!mounted) return;
       setState(
         () => _mensagemErro =
-            'Não foi possível atualizar a foto. Tente novamente.',
+            'Não foi possível selecionar a foto. Tente novamente.',
       );
-    } finally {
-      if (mounted) {
-        setState(() => _enviandoFoto = false);
-      }
     }
   }
 
@@ -217,7 +198,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ocupado = _salvando || _saindo || _enviandoFoto;
+    final ocupado = _salvando || _saindo;
     final temFoto = _fotoUrl != null && _fotoUrl!.trim().isNotEmpty;
 
     return Scaffold(
@@ -247,12 +228,16 @@ class _PerfilScreenState extends State<PerfilScreen> {
                                 CircleAvatar(
                                   radius: 36,
                                   backgroundColor: const Color(0xFF0B3D91),
-                                  backgroundImage: temFoto
-                                      ? NetworkImage(_fotoUrl!)
-                                      : null,
+                                  backgroundImage: _fotoBytesPendente != null
+                                      ? MemoryImage(_fotoBytesPendente!)
+                                      : (temFoto
+                                          ? NetworkImage(_fotoUrl!)
+                                          : null) as ImageProvider<Object>?,
                                   onBackgroundImageError:
-                                      temFoto ? (_, __) {} : null,
-                                  child: temFoto
+                                      (_fotoBytesPendente == null && temFoto)
+                                          ? (_, __) {}
+                                          : null,
+                                  child: (_fotoBytesPendente != null || temFoto)
                                       ? null
                                       : Text(
                                           _perfilAtual.iniciais,
@@ -276,21 +261,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  icon: _enviandoFoto
-                                      ? const SizedBox(
-                                          width: 15,
-                                          height: 15,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.camera_alt_outlined,
-                                          size: 16,
-                                        ),
+                                  icon: const Icon(
+                                    Icons.camera_alt_outlined,
+                                    size: 16,
+                                  ),
                                   label: Text(
-                                    _enviandoFoto
-                                        ? 'Enviando...'
+                                    _fotoBytesPendente != null
+                                        ? 'Trocar Foto'
                                         : 'Alterar Foto',
                                   ),
                                 ),

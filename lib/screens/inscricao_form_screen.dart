@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -38,7 +40,8 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
   late String _uf;
   late List<OpcaoCurso> _opcoesCurso;
   String? _fotoUrl;
-  bool _enviandoFoto = false;
+  Uint8List? _fotoBytesPendente;
+  String _fotoContentTypePendente = 'image/jpeg';
   bool _salvando = false;
 
   bool get _isEdicao => widget.inscricao != null;
@@ -163,36 +166,17 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
 
-      setState(() => _enviandoFoto = true);
-
-      final url = await widget.storageRepository.uploadImagem(
-        bytes: bytes,
-        caminhoArquivo:
-            'candidatos/${DateTime.now().millisecondsSinceEpoch}.jpg',
-        contentType: picked.mimeType ?? 'image/jpeg',
-      );
-
-      if (!mounted) return;
-      setState(() => _fotoUrl = url);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Foto do candidato atualizada!')),
-      );
-    } on StorageException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      setState(() {
+        _fotoBytesPendente = bytes;
+        _fotoContentTypePendente = picked.mimeType ?? 'image/jpeg';
+      });
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Não foi possível enviar a foto. Tente novamente.'),
+          content: Text('Não foi possível selecionar a foto. Tente novamente.'),
         ),
       );
-    } finally {
-      if (mounted) {
-        setState(() => _enviandoFoto = false);
-      }
     }
   }
 
@@ -243,6 +227,17 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
 
     setState(() => _salvando = true);
     try {
+      if (_fotoBytesPendente != null) {
+        final url = await widget.storageRepository.uploadImagem(
+          bytes: _fotoBytesPendente!,
+          caminhoArquivo:
+              'candidatos/${DateTime.now().millisecondsSinceEpoch}.jpg',
+          contentType: _fotoContentTypePendente,
+        );
+        _fotoUrl = url;
+        _fotoBytesPendente = null;
+      }
+
       final inscricao = _montarInscricaoPreview();
       if (_isEdicao) {
         await widget.repository.atualizarInscricao(inscricao);
@@ -312,16 +307,21 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                 radius: 28,
                                 backgroundColor: const Color(0xFFE0EAFF),
                                 foregroundColor: const Color(0xFF0B3D91),
-                                backgroundImage: (_fotoUrl != null &&
-                                        _fotoUrl!.trim().isNotEmpty)
-                                    ? NetworkImage(_fotoUrl!)
-                                    : null,
-                                onBackgroundImageError: (_fotoUrl != null &&
-                                        _fotoUrl!.trim().isNotEmpty)
-                                    ? (_, __) {}
-                                    : null,
-                                child: (_fotoUrl != null &&
-                                        _fotoUrl!.trim().isNotEmpty)
+                                backgroundImage: _fotoBytesPendente != null
+                                    ? MemoryImage(_fotoBytesPendente!)
+                                    : ((_fotoUrl != null &&
+                                            _fotoUrl!.trim().isNotEmpty)
+                                        ? NetworkImage(_fotoUrl!)
+                                        : null) as ImageProvider<Object>?,
+                                onBackgroundImageError:
+                                    (_fotoBytesPendente == null &&
+                                            _fotoUrl != null &&
+                                            _fotoUrl!.trim().isNotEmpty)
+                                        ? (_, __) {}
+                                        : null,
+                                child: (_fotoBytesPendente != null ||
+                                        (_fotoUrl != null &&
+                                            _fotoUrl!.trim().isNotEmpty))
                                     ? null
                                     : const Icon(
                                         Icons.person_outline_rounded,
@@ -330,24 +330,14 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                               ),
                               const SizedBox(width: 14),
                               OutlinedButton.icon(
-                                onPressed: (_salvando || _enviandoFoto)
-                                    ? null
-                                    : _escolherFoto,
-                                icon: _enviandoFoto
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.add_a_photo_outlined,
-                                        size: 18,
-                                      ),
+                                onPressed: _salvando ? null : _escolherFoto,
+                                icon: const Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 18,
+                                ),
                                 label: Text(
-                                  _enviandoFoto
-                                      ? 'Enviando...'
+                                  _fotoBytesPendente != null
+                                      ? 'Trocar Foto'
                                       : 'Escolher Foto',
                                 ),
                               ),
@@ -653,7 +643,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                     height: 50,
                     child: FilledButton.icon(
                       onPressed:
-                          (_salvando || _enviandoFoto) ? null : _salvar,
+                          _salvando ? null : _salvar,
                       style: FilledButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
