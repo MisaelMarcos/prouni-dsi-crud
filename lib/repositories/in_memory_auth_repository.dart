@@ -98,6 +98,7 @@ class InMemoryAuthRepository implements AuthRepository {
   Future<UsuarioPerfil> atualizarPerfil({
     required String nome,
     String? uf,
+    String? fotoUrl,
   }) async {
     final atual = _usuarioAtual;
     if (atual == null) {
@@ -109,11 +110,15 @@ class InMemoryAuthRepository implements AuthRepository {
       throw const AuthException('Informe seu nome completo.');
     }
     final ufLimpa = (uf != null && uf.trim().isNotEmpty) ? uf.trim() : null;
+    final fotoLimpa = (fotoUrl != null && fotoUrl.trim().isNotEmpty)
+        ? fotoUrl.trim()
+        : atual.fotoUrl;
 
     final atualizado = atual.copyWith(
       nome: nomeLimpo,
       uf: ufLimpa,
       clearUf: ufLimpa == null,
+      fotoUrl: fotoLimpa,
     );
 
     final conta = _contasPorEmail[atual.email.toLowerCase()];

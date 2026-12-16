@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/inscricao_prouni.dart';
 import '../models/opcao_curso.dart';
 import '../repositories/inscricao_repository.dart';
+import '../repositories/storage_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import '../widgets/opcao_curso_dialog.dart';
 
@@ -10,10 +12,12 @@ class InscricaoFormScreen extends StatefulWidget {
   const InscricaoFormScreen({
     super.key,
     required this.repository,
+    required this.storageRepository,
     this.inscricao,
   });
 
   final InscricaoRepository repository;
+  final StorageRepository storageRepository;
   final InscricaoProuni? inscricao;
 
   @override
@@ -33,6 +37,8 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
   late String _raca;
   late String _uf;
   late List<OpcaoCurso> _opcoesCurso;
+  String? _fotoUrl;
+  bool _enviandoFoto = false;
   bool _salvando = false;
 
   bool get _isEdicao => widget.inscricao != null;
@@ -65,6 +71,7 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
 
     _opcoesCurso = List<OpcaoCurso>.from(inicial?.opcoesCurso ?? const [])
       ..sort((a, b) => a.ordemOpcao.compareTo(b.ordemOpcao));
+    _fotoUrl = inicial?.fotoUrl;
   }
 
   @override
@@ -96,9 +103,55 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
       raca: _raca,
       uf: _uf,
       anoConcessao: ano,
+      fotoUrl: _fotoUrl,
       criadoEm: widget.inscricao?.criadoEm,
       opcoesCurso: _opcoesCurso,
     );
+  }
+
+  Future<void> _escolherFoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+
+      setState(() => _enviandoFoto = true);
+
+      final url = await widget.storageRepository.uploadImagem(
+        bytes: bytes,
+        caminhoArquivo:
+            'candidatos/${DateTime.now().millisecondsSinceEpoch}.jpg',
+        contentType: picked.mimeType ?? 'image/jpeg',
+      );
+
+      if (!mounted) return;
+      setState(() => _fotoUrl = url);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto do candidato atualizada!')),
+      );
+    } on StorageException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível enviar a foto. Tente novamente.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _enviandoFoto = false);
+      }
+    }
   }
 
   Future<void> _adicionarOpcao() async {
@@ -211,6 +264,54 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                                 'Informações socioeconômicas e nota do ENEM para cálculo de elegibilidade.',
                           ),
                           const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 28,
+                                backgroundColor: const Color(0xFFE0EAFF),
+                                foregroundColor: const Color(0xFF0B3D91),
+                                backgroundImage: (_fotoUrl != null &&
+                                        _fotoUrl!.trim().isNotEmpty)
+                                    ? NetworkImage(_fotoUrl!)
+                                    : null,
+                                onBackgroundImageError: (_fotoUrl != null &&
+                                        _fotoUrl!.trim().isNotEmpty)
+                                    ? (_, __) {}
+                                    : null,
+                                child: (_fotoUrl != null &&
+                                        _fotoUrl!.trim().isNotEmpty)
+                                    ? null
+                                    : const Icon(
+                                        Icons.person_outline_rounded,
+                                        size: 28,
+                                      ),
+                              ),
+                              const SizedBox(width: 14),
+                              OutlinedButton.icon(
+                                onPressed: (_salvando || _enviandoFoto)
+                                    ? null
+                                    : _escolherFoto,
+                                icon: _enviandoFoto
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.add_a_photo_outlined,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  _enviandoFoto
+                                      ? 'Enviando...'
+                                      : 'Escolher Foto',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
                           TextFormField(
                             controller: _nomeController,
                             decoration: const InputDecoration(
@@ -509,7 +610,8 @@ class _InscricaoFormScreenState extends State<InscricaoFormScreen> {
                   SizedBox(
                     height: 50,
                     child: FilledButton.icon(
-                      onPressed: _salvando ? null : _salvar,
+                      onPressed:
+                          (_salvando || _enviandoFoto) ? null : _salvar,
                       style: FilledButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

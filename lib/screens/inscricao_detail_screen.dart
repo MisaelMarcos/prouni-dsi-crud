@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/inscricao_prouni.dart';
 import '../models/opcao_curso.dart';
 import '../repositories/inscricao_repository.dart';
+import '../repositories/storage_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import '../widgets/opcao_curso_dialog.dart';
 import 'inscricao_form_screen.dart';
@@ -11,11 +12,13 @@ class InscricaoDetailScreen extends StatefulWidget {
   const InscricaoDetailScreen({
     super.key,
     required this.repository,
+    required this.storageRepository,
     required this.inscricaoId,
     this.initialData,
   });
 
   final InscricaoRepository repository;
+  final StorageRepository storageRepository;
   final String inscricaoId;
   final InscricaoProuni? initialData;
 
@@ -120,6 +123,7 @@ class _InscricaoDetailScreenState extends State<InscricaoDetailScreen> {
       MaterialPageRoute(
         builder: (_) => InscricaoFormScreen(
           repository: widget.repository,
+          storageRepository: widget.storageRepository,
           inscricao: inscricao,
         ),
       ),
@@ -227,19 +231,28 @@ class _InscricaoDetailScreenState extends State<InscricaoDetailScreen> {
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final compact = constraints.maxWidth < 560;
+                          final temFoto = inscricao.fotoUrl != null &&
+                              inscricao.fotoUrl!.trim().isNotEmpty;
                           final candidateTitle = Row(
                             children: [
                               CircleAvatar(
                                 radius: 24,
                                 backgroundColor: const Color(0xFFE0EAFF),
                                 foregroundColor: const Color(0xFF0B3D91),
-                                child: Text(
-                                  _iniciais(inscricao.nomeCandidato),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16,
-                                  ),
-                                ),
+                                backgroundImage: temFoto
+                                    ? NetworkImage(inscricao.fotoUrl!)
+                                    : null,
+                                onBackgroundImageError:
+                                    temFoto ? (_, __) {} : null,
+                                child: temFoto
+                                    ? null
+                                    : Text(
+                                        _iniciais(inscricao.nomeCandidato),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 16,
+                                        ),
+                                      ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(

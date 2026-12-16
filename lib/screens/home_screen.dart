@@ -5,6 +5,7 @@ import '../models/opcao_curso.dart';
 import '../models/usuario_perfil.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/inscricao_repository.dart';
+import '../repositories/storage_repository.dart';
 import '../widgets/elegibilidade_badge.dart';
 import 'inscricao_detail_screen.dart';
 import 'inscricao_form_screen.dart';
@@ -26,12 +27,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.authRepository,
+    required this.storageRepository,
     required this.usuario,
     required this.isFirebaseConnected,
   });
 
   final InscricaoRepository repository;
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
   final UsuarioPerfil usuario;
   final bool isFirebaseConnected;
 
@@ -97,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => InscricaoFormScreen(
           repository: widget.repository,
+          storageRepository: widget.storageRepository,
           inscricao: inscricao,
         ),
       ),
@@ -116,6 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => PerfilScreen(
           authRepository: widget.authRepository,
+          storageRepository: widget.storageRepository,
           usuario: widget.usuario,
         ),
       ),
@@ -129,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => InscricaoDetailScreen(
           repository: widget.repository,
+          storageRepository: widget.storageRepository,
           inscricaoId: id,
           initialData: inscricao,
         ),
@@ -923,19 +929,28 @@ class _InscricaoCard extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 600;
+                  final temFoto = inscricao.fotoUrl != null &&
+                      inscricao.fotoUrl!.trim().isNotEmpty;
                   final headerInfo = Row(
                     children: [
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: const Color(0xFFE0EAFF),
                         foregroundColor: const Color(0xFF0B3D91),
-                        child: Text(
-                          _iniciais(inscricao.nomeCandidato),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
+                        backgroundImage: temFoto
+                            ? NetworkImage(inscricao.fotoUrl!)
+                            : null,
+                        onBackgroundImageError:
+                            temFoto ? (_, __) {} : null,
+                        child: temFoto
+                            ? null
+                            : Text(
+                                _iniciais(inscricao.nomeCandidato),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                              ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(

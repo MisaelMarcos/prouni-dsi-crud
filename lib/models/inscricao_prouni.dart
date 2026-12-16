@@ -11,6 +11,7 @@ class InscricaoProuni {
     required this.raca,
     required this.uf,
     this.anoConcessao = 2019,
+    this.fotoUrl,
     DateTime? criadoEm,
     List<OpcaoCurso> opcoesCurso = const [],
   })  : criadoEm = criadoEm ?? DateTime.now(),
@@ -46,6 +47,7 @@ class InscricaoProuni {
   final String raca;
   final String uf;
   final int anoConcessao;
+  final String? fotoUrl;
   final DateTime criadoEm;
   final List<OpcaoCurso> opcoesCurso;
 
@@ -70,6 +72,7 @@ class InscricaoProuni {
       'raca': raca,
       'uf': uf,
       'anoConcessao': anoConcessao,
+      'fotoUrl': fotoUrl,
       'criadoEm': criadoEm.toUtc().toIso8601String(),
       if (includeOpcoes)
         'opcoesCurso': opcoesCurso.map((opcao) => opcao.toMap()).toList(),
@@ -105,6 +108,12 @@ class InscricaoProuni {
       resolvedOpcoes = const [];
     }
 
+    final rawFotoUrl = map['fotoUrl'] as String?;
+    final normalizedFotoUrl =
+        (rawFotoUrl != null && rawFotoUrl.trim().isNotEmpty)
+            ? rawFotoUrl.trim()
+            : null;
+
     return InscricaoProuni(
       id: id ?? map['id'] as String?,
       nomeCandidato: map['nomeCandidato'] as String? ?? '',
@@ -115,6 +124,7 @@ class InscricaoProuni {
       raca: map['raca'] as String? ?? 'Nao Informada',
       uf: map['uf'] as String? ?? 'PE',
       anoConcessao: (map['anoConcessao'] as num?)?.toInt() ?? 2019,
+      fotoUrl: normalizedFotoUrl,
       criadoEm: parsedCriadoEm,
       opcoesCurso: resolvedOpcoes,
     );
@@ -130,6 +140,8 @@ class InscricaoProuni {
     String? raca,
     String? uf,
     int? anoConcessao,
+    String? fotoUrl,
+    bool clearFotoUrl = false,
     DateTime? criadoEm,
     List<OpcaoCurso>? opcoesCurso,
   }) {
@@ -143,6 +155,7 @@ class InscricaoProuni {
       raca: raca ?? this.raca,
       uf: uf ?? this.uf,
       anoConcessao: anoConcessao ?? this.anoConcessao,
+      fotoUrl: clearFotoUrl ? null : (fotoUrl ?? this.fotoUrl),
       criadoEm: criadoEm ?? this.criadoEm,
       opcoesCurso: opcoesCurso ?? this.opcoesCurso,
     );

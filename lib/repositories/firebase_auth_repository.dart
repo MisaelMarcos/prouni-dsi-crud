@@ -59,6 +59,9 @@ class FirebaseAuthRepository implements AuthRepository {
             : (user.email?.split('@').first ?? 'Usuário'));
     final emailFallback = user.email ?? '';
     final ufFallback = _usuarioAtual?.uid == user.uid ? _usuarioAtual?.uf : null;
+    final fotoFallback = (user.photoURL?.trim().isNotEmpty ?? false)
+        ? user.photoURL!.trim()
+        : (_usuarioAtual?.uid == user.uid ? _usuarioAtual?.fotoUrl : null);
     final criadoEmFallback = user.metadata.creationTime ?? DateTime.now();
 
     try {
@@ -73,6 +76,9 @@ class FirebaseAuthRepository implements AuthRepository {
         return perfil.copyWith(
           nome: perfil.nome.isNotEmpty ? perfil.nome : nomeFallback,
           email: perfil.email.isNotEmpty ? perfil.email : emailFallback,
+          fotoUrl: (perfil.fotoUrl?.isNotEmpty ?? false)
+              ? perfil.fotoUrl
+              : fotoFallback,
         );
       }
     } catch (_) {
@@ -84,6 +90,7 @@ class FirebaseAuthRepository implements AuthRepository {
       nome: nomeFallback,
       email: emailFallback,
       uf: ufFallback,
+      fotoUrl: fotoFallback,
       criadoEm: criadoEmFallback,
     );
   }
@@ -128,6 +135,9 @@ class FirebaseAuthRepository implements AuthRepository {
                 ? user.displayName!.trim()
                 : (email.trim().split('@').first),
             email: user.email ?? email.trim(),
+            fotoUrl: user.photoURL?.trim().isNotEmpty == true
+                ? user.photoURL!.trim()
+                : null,
           );
       _usuarioAtual = perfil;
       if (!_controller.isClosed) {
@@ -205,6 +215,7 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<UsuarioPerfil> atualizarPerfil({
     required String nome,
     String? uf,
+    String? fotoUrl,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -213,15 +224,30 @@ class FirebaseAuthRepository implements AuthRepository {
 
     final nomeLimpo = nome.trim();
     final ufLimpa = (uf != null && uf.trim().isNotEmpty) ? uf.trim() : null;
+    final novaFoto =
+        (fotoUrl != null && fotoUrl.trim().isNotEmpty) ? fotoUrl.trim() : null;
+    final fotoLimpa = novaFoto ??
+        (_usuarioAtual?.fotoUrl ??
+            (user.photoURL?.trim().isNotEmpty == true
+                ? user.photoURL!.trim()
+                : null));
 
     try {
       await user.updateDisplayName(nomeLimpo);
+      if (novaFoto != null) {
+        try {
+          await user.updatePhotoURL(novaFoto);
+        } catch (_) {
+          // Mantém a atualização mesmo se a foto na conta demorar a refletir.
+        }
+      }
 
       final atualizado = UsuarioPerfil(
         uid: user.uid,
         nome: nomeLimpo,
         email: user.email ?? _usuarioAtual?.email ?? '',
         uf: ufLimpa,
+        fotoUrl: fotoLimpa,
         criadoEm: _usuarioAtual?.criadoEm ??
             user.metadata.creationTime ??
             DateTime.now(),

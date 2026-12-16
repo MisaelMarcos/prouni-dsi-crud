@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/inscricao_prouni.dart';
 import '../models/usuario_perfil.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/storage_repository.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({
     super.key,
     required this.authRepository,
+    required this.storageRepository,
     required this.usuario,
   });
 
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
   final UsuarioPerfil usuario;
 
   @override
@@ -24,7 +28,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   late UsuarioPerfil _perfilAtual;
   String? _ufSelecionada;
+  String? _fotoUrl;
   bool _salvando = false;
+  bool _enviandoFoto = false;
   bool _saindo = false;
   String? _mensagemErro;
 
@@ -32,6 +38,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   void initState() {
     super.initState();
     _perfilAtual = widget.usuario;
+    _fotoUrl = _perfilAtual.fotoUrl;
     _nomeController = TextEditingController(text: _perfilAtual.nome);
     _ufSelecionada =
         InscricaoProuni.ufsDisponiveis.contains(_perfilAtual.uf)
@@ -58,9 +65,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
       final atualizado = await widget.authRepository.atualizarPerfil(
         nome: _nomeController.text.trim(),
         uf: _ufSelecionada,
+        fotoUrl: _fotoUrl,
       );
       if (!mounted) return;
-      setState(() => _perfilAtual = atualizado);
+      setState(() {
+        _perfilAtual = atualizado;
+        _fotoUrl = atualizado.fotoUrl ?? _fotoUrl;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Alterações do perfil salvas com sucesso.'),
@@ -78,6 +89,67 @@ class _PerfilScreenState extends State<PerfilScreen> {
     } finally {
       if (mounted) {
         setState(() => _salvando = false);
+      }
+    }
+  }
+
+  Future<void> _alterarFoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+
+      setState(() {
+        _enviandoFoto = true;
+        _mensagemErro = null;
+      });
+
+      final url = await widget.storageRepository.uploadImagem(
+        bytes: bytes,
+        caminhoArquivo: 'perfis/${widget.usuario.uid}.jpg',
+        contentType: picked.mimeType ?? 'image/jpeg',
+      );
+
+      final nomeAtual = _nomeController.text.trim().isNotEmpty
+          ? _nomeController.text.trim()
+          : _perfilAtual.nome;
+      final atualizado = await widget.authRepository.atualizarPerfil(
+        nome: nomeAtual,
+        uf: _ufSelecionada,
+        fotoUrl: url,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _perfilAtual = atualizado;
+        _fotoUrl = atualizado.fotoUrl ?? url;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Foto de perfil atualizada!'),
+        ),
+      );
+    } on StorageException catch (e) {
+      if (!mounted) return;
+      setState(() => _mensagemErro = e.message);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _mensagemErro = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _mensagemErro =
+            'Não foi possível atualizar a foto. Tente novamente.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _enviandoFoto = false);
       }
     }
   }
@@ -103,7 +175,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ocupado = _salvando || _saindo;
+    final ocupado = _salvando || _saindo || _enviandoFoto;
+    final temFoto = _fotoUrl != null && _fotoUrl!.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
@@ -125,18 +198,61 @@ class _PerfilScreenState extends State<PerfilScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            CircleAvatar(
-                              radius: 36,
-                              backgroundColor: const Color(0xFF0B3D91),
-                              child: Text(
-                                _perfilAtual.iniciais,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
+                            Column(
+                              children: [
+                                CircleAvatar(
+                                  radius: 36,
+                                  backgroundColor: const Color(0xFF0B3D91),
+                                  backgroundImage: temFoto
+                                      ? NetworkImage(_fotoUrl!)
+                                      : null,
+                                  onBackgroundImageError:
+                                      temFoto ? (_, __) {} : null,
+                                  child: temFoto
+                                      ? null
+                                      : Text(
+                                          _perfilAtual.iniciais,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
                                 ),
-                              ),
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: ocupado ? null : _alterarFoto,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  icon: _enviandoFoto
+                                      ? const SizedBox(
+                                          width: 15,
+                                          height: 15,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.camera_alt_outlined,
+                                          size: 16,
+                                        ),
+                                  label: Text(
+                                    _enviandoFoto
+                                        ? 'Enviando...'
+                                        : 'Alterar Foto',
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(width: 18),
                             Expanded(

@@ -9,6 +9,8 @@ import 'repositories/firestore_inscricao_repository.dart';
 import 'repositories/in_memory_auth_repository.dart';
 import 'repositories/in_memory_inscricao_repository.dart';
 import 'repositories/inscricao_repository.dart';
+import 'repositories/storage_repository.dart';
+import 'repositories/supabase_storage_repository.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
@@ -32,11 +34,13 @@ Future<void> main() async {
   final AuthRepository authRepository = isFirebaseConnected
       ? FirebaseAuthRepository()
       : InMemoryAuthRepository();
+  final StorageRepository storageRepository = SupabaseStorageRepository();
 
   runApp(
     ProuniApp(
       repository: repository,
       authRepository: authRepository,
+      storageRepository: storageRepository,
       isFirebaseConnected: isFirebaseConnected,
     ),
   );
@@ -47,11 +51,13 @@ class ProuniApp extends StatelessWidget {
     super.key,
     required this.repository,
     required this.authRepository,
+    required this.storageRepository,
     required this.isFirebaseConnected,
   });
 
   final InscricaoRepository repository;
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
   final bool isFirebaseConnected;
 
   @override
@@ -121,6 +127,7 @@ class ProuniApp extends StatelessWidget {
       home: _AuthGate(
         repository: repository,
         authRepository: authRepository,
+        storageRepository: storageRepository,
         isFirebaseConnected: isFirebaseConnected,
       ),
     );
@@ -131,11 +138,13 @@ class _AuthGate extends StatelessWidget {
   const _AuthGate({
     required this.repository,
     required this.authRepository,
+    required this.storageRepository,
     required this.isFirebaseConnected,
   });
 
   final InscricaoRepository repository;
   final AuthRepository authRepository;
+  final StorageRepository storageRepository;
   final bool isFirebaseConnected;
 
   @override
@@ -162,6 +171,7 @@ class _AuthGate extends StatelessWidget {
         return HomeScreen(
           repository: repository,
           authRepository: authRepository,
+          storageRepository: storageRepository,
           usuario: usuario,
           isFirebaseConnected: isFirebaseConnected,
         );

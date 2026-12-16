@@ -4,6 +4,7 @@ class UsuarioPerfil {
     required this.nome,
     required this.email,
     this.uf,
+    this.fotoUrl,
     DateTime? criadoEm,
   }) : criadoEm = criadoEm ?? DateTime.now();
 
@@ -11,6 +12,7 @@ class UsuarioPerfil {
   final String nome;
   final String email;
   final String? uf;
+  final String? fotoUrl;
   final DateTime criadoEm;
 
   String get primeiroNome {
@@ -41,6 +43,7 @@ class UsuarioPerfil {
       'nome': nome,
       'email': email,
       'uf': uf,
+      'fotoUrl': fotoUrl,
       'criadoEm': criadoEm.toUtc().toIso8601String(),
     };
   }
@@ -64,12 +67,18 @@ class UsuarioPerfil {
     final rawUf = map['uf'] as String?;
     final normalizedUf =
         (rawUf != null && rawUf.trim().isNotEmpty) ? rawUf.trim() : null;
+    final rawFotoUrl = map['fotoUrl'] as String?;
+    final normalizedFotoUrl =
+        (rawFotoUrl != null && rawFotoUrl.trim().isNotEmpty)
+            ? rawFotoUrl.trim()
+            : null;
 
     return UsuarioPerfil(
       uid: uid,
       nome: (map['nome'] as String? ?? '').trim(),
       email: (map['email'] as String? ?? '').trim(),
       uf: normalizedUf,
+      fotoUrl: normalizedFotoUrl,
       criadoEm: parsedCriadoEm,
     );
   }
@@ -80,6 +89,8 @@ class UsuarioPerfil {
     String? email,
     String? uf,
     bool clearUf = false,
+    String? fotoUrl,
+    bool clearFotoUrl = false,
     DateTime? criadoEm,
   }) {
     return UsuarioPerfil(
@@ -87,6 +98,7 @@ class UsuarioPerfil {
       nome: nome ?? this.nome,
       email: email ?? this.email,
       uf: clearUf ? null : (uf ?? this.uf),
+      fotoUrl: clearFotoUrl ? null : (fotoUrl ?? this.fotoUrl),
       criadoEm: criadoEm ?? this.criadoEm,
     );
   }
@@ -99,9 +111,11 @@ class UsuarioPerfil {
         other.nome == nome &&
         other.email == email &&
         other.uf == uf &&
+        other.fotoUrl == fotoUrl &&
         other.criadoEm.toUtc() == criadoEm.toUtc();
   }
 
   @override
-  int get hashCode => Object.hash(uid, nome, email, uf, criadoEm.toUtc());
+  int get hashCode =>
+      Object.hash(uid, nome, email, uf, fotoUrl, criadoEm.toUtc());
 }

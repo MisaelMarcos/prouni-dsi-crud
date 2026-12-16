@@ -29,6 +29,7 @@ abstract class AuthRepository {
   Future<UsuarioPerfil> atualizarPerfil({
     required String nome,
     String? uf,
+    String? fotoUrl,
   });
 
   Future<void> sair();
