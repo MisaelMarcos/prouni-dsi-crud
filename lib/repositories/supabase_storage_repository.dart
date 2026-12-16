@@ -51,6 +51,61 @@ class SupabaseStorageRepository implements StorageRepository {
   @override
   bool get isConfigured => projectUrl.isNotEmpty && apiKey.isNotEmpty;
 
+  static ({String contentType, String extension}) _detectarFormatoImagem(
+    Uint8List bytes,
+    String fallbackContentType,
+  ) {
+    if (bytes.length >= 4 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return (contentType: 'image/png', extension: '.png');
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return (contentType: 'image/jpeg', extension: '.jpg');
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return (contentType: 'image/webp', extension: '.webp');
+    }
+    if (bytes.length >= 4 &&
+        bytes[0] == 0x47 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x38) {
+      return (contentType: 'image/gif', extension: '.gif');
+    }
+    final lower = fallbackContentType.toLowerCase();
+    if (lower.contains('png')) {
+      return (contentType: 'image/png', extension: '.png');
+    }
+    if (lower.contains('webp')) {
+      return (contentType: 'image/webp', extension: '.webp');
+    }
+    return (contentType: 'image/jpeg', extension: '.jpg');
+  }
+
+  static String _ajustarExtensao(String path, String novaExtensao) {
+    final clean = path.startsWith('/') ? path.substring(1) : path;
+    final lastDot = clean.lastIndexOf('.');
+    final lastSlash = clean.lastIndexOf('/');
+    if (lastDot > lastSlash) {
+      return '${clean.substring(0, lastDot)}$novaExtensao';
+    }
+    return '$clean$novaExtensao';
+  }
+
   @override
   Future<String> uploadImagem({
     required Uint8List bytes,
@@ -63,9 +118,8 @@ class SupabaseStorageRepository implements StorageRepository {
       );
     }
 
-    final cleanPath = caminhoArquivo.startsWith('/')
-        ? caminhoArquivo.substring(1)
-        : caminhoArquivo;
+    final formato = _detectarFormatoImagem(bytes, contentType);
+    final cleanPath = _ajustarExtensao(caminhoArquivo, formato.extension);
     final uri = Uri.parse('$projectUrl/storage/v1/object/$bucket/$cleanPath');
 
     try {
@@ -75,7 +129,7 @@ class SupabaseStorageRepository implements StorageRepository {
             headers: {
               'apikey': apiKey,
               'Authorization': 'Bearer $apiKey',
-              'Content-Type': contentType,
+              'Content-Type': formato.contentType,
               'x-upsert': 'true',
             },
             body: bytes,
