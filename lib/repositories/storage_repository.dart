@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../models/banner_item.dart';
+
 class StorageException implements Exception {
   const StorageException(this.message);
 
@@ -17,4 +19,6 @@ abstract class StorageRepository {
     required String caminhoArquivo,
     String contentType = 'image/jpeg',
   });
+
+  Future<List<BannerItem>> listarBanners({String pasta = 'banners'});
 }

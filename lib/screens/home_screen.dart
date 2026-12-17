@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models/banner_item.dart';
 import '../models/inscricao_prouni.dart';
 import '../models/opcao_curso.dart';
 import '../models/usuario_perfil.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/inscricao_repository.dart';
 import '../repositories/storage_repository.dart';
+import '../widgets/banner_carousel.dart';
 import '../widgets/elegibilidade_badge.dart';
 import 'inscricao_detail_screen.dart';
 import 'inscricao_form_screen.dart';
@@ -47,6 +49,23 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _termoBusca = '';
   _FiltroElegibilidade _filtroElegibilidade = _FiltroElegibilidade.todas;
+  List<BannerItem> _banners = const [];
+  bool _carregandoBanners = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarBanners();
+  }
+
+  Future<void> _carregarBanners() async {
+    final banners = await widget.storageRepository.listarBanners();
+    if (!mounted) return;
+    setState(() {
+      _banners = banners;
+      _carregandoBanners = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -237,6 +256,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         onAbrirSimulador: _abrirSimulador,
                         onAbrirMapa: _abrirMapa,
                       ),
+                      if (_carregandoBanners || _banners.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        BannerCarousel(
+                          banners: _banners,
+                          carregando: _carregandoBanners,
+                          onAbrirSimulador: _abrirSimulador,
+                          onAbrirMapa: _abrirMapa,
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       _KpiSummaryGrid(inscricoes: todas),
                       const SizedBox(height: 20),

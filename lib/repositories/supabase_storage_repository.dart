@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../models/banner_item.dart';
 import 'storage_repository.dart';
 
 // Chaves publicas de cliente (pre-configuradas para facilitar a avaliacao academica;
@@ -166,6 +168,72 @@ class SupabaseStorageRepository implements StorageRepository {
       throw const StorageException(
         'Não foi possível enviar a foto no momento. Tente novamente.',
       );
+    }
+  }
+
+  @override
+  Future<List<BannerItem>> listarBanners({String pasta = 'banners'}) async {
+    if (!isConfigured) {
+      return const <BannerItem>[];
+    }
+
+    final cleanPasta = pasta.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    final uri = Uri.parse('$projectUrl/storage/v1/object/list/$bucket');
+
+    try {
+      final response = await _client
+          .post(
+            uri,
+            headers: {
+              'apikey': apiKey,
+              'Authorization': 'Bearer $apiKey',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'prefix': cleanPasta,
+              'limit': 20,
+              'offset': 0,
+              'sortBy': {'column': 'name', 'order': 'asc'},
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const <BannerItem>[];
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List<dynamic>) {
+        return const <BannerItem>[];
+      }
+
+      final banners = <BannerItem>[];
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        final item = Map<String, dynamic>.from(entry);
+        final name = item['name'];
+        if (name is! String) continue;
+
+        final trimmedName = name.trim();
+        if (trimmedName.isEmpty || trimmedName.startsWith('.')) continue;
+
+        final lower = trimmedName.toLowerCase();
+        final isImage = lower.endsWith('.png') ||
+            lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.webp');
+        if (!isImage) continue;
+
+        final objectPath =
+            cleanPasta.isEmpty ? trimmedName : '$cleanPasta/$trimmedName';
+        final publicUrl =
+            '$projectUrl/storage/v1/object/public/$bucket/$objectPath';
+        banners.add(BannerItem.fromStorageObject(item, publicUrl));
+      }
+
+      return banners;
+    } catch (_) {
+      return const <BannerItem>[];
     }
   }
 
