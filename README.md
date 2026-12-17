@@ -11,7 +11,7 @@ Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao
 ## Funcionalidades Implementadas
 - **Autenticação (`AuthRepository` + `FirebaseAuthRepository`):** login, cadastro de usuários (com foto de perfil obrigatória) e tela de perfil (edição de nome, UF, foto e logout).
 - **Upload e Exibição de Imagens (`StorageRepository` + `SupabaseStorageRepository`):** seleção via **câmera ou galeria**, detecção automática de formato (PNG, JPG, WebP, GIF), prévia local e envio ao **Supabase Storage** somente ao clicar em **Salvar** (no cadastro, perfil e inscrições).
-- **Carrossel de Banners (`BannerCarousel`):** carregamento dinâmico de banners promocionais armazenados no **Supabase Storage** (`fotos/banners/`), com reprodução automática, navegação responsiva e atalhos para o Simulador de Bolsa e Mapa de Inscrições.
+- **Carrossel de Banners (`BannerCarousel` + `BannerItem`):** carregamento dinâmico via `SupabaseStorageRepository.listarBanners()` dos 3 banners em faixa horizontal (`1200×150` PNG) armazenados no bucket público **Supabase Storage** (`fotos/banners/01_prouni.png`, `02_simulador.png` e `03_mapa.png`), instanciados como objetos `BannerItem.fromStorageObject`, com rotação automática (5s), navegação por setas/swipe, indicadores animados e atalhos ao toque para o Simulador de Bolsa e o Mapa de Inscrições (nenhuma imagem fixa local é usada).
 - **CRUD Completo com Persistência em Nuvem (`InscricaoRepository` + `FirestoreInscricaoRepository`):** criação, listagem em tempo real com busca/filtros de elegibilidade, visualização detalhada, edição e remoção (por botão ou gesto de **swipe** na listagem).
 - **Objeto Composto (Entidade Forte + Coleção de Entidades Fracas):**
   - **Entidade forte:** `InscricaoProuni` (coleção `inscricoes` no Firestore), com cálculo automático de elegibilidade à bolsa.
@@ -28,6 +28,6 @@ Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao
    ```bash
    docker compose up --build -d
    ```
-2. Acesse em `http://127.0.0.1:8080`.
+2. Acesse em `http://127.0.0.1:8080` *(caso tenha executado uma versão anterior, use `Ctrl+Shift+R` ou aba anônima para limpar o cache do navegador)*.
 
 *(Ou, se tiver o Flutter SDK instalado localmente, basta rodar `flutter pub get && flutter run -d chrome`).*
