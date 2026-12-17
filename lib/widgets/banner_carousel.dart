@@ -92,7 +92,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
   }
 
   double _alturaResponsiva(double maxWidth) {
-    return (maxWidth / (1200 / 360)).clamp(108.0, 340.0);
+    return (maxWidth / (1200 / 150)).clamp(96.0, 136.0);
   }
 
   @override
