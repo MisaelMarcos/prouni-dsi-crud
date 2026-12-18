@@ -23,8 +23,8 @@ Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao
 - **Mapa de Inscrições (`flutter_map` + OpenStreetMap):** mapa interativo do Brasil exibindo marcadores ao vivo agrupados por UF a partir do Firestore via `InscricaoRepository`, com resumo em tempo real e detalhamento dos candidatos por estado.
 - **Testes Unitários:** 17 testes automatizados (`test/inscricao_repository_test.dart`, `test/auth_repository_test.dart` e `test/banner_item_test.dart`).
 
-## Como Executar com Docker (pronto para avaliação)
-> **Nota para avaliação acadêmica:** as credenciais públicas de cliente do **Firebase Web**, a **Publishable Key do Supabase Storage** e a URL da **API de ML no Render** já estão pré-configuradas (*hardcoded* como `defaultValue` em `lib/firebase_options.dart`, `lib/repositories/supabase_storage_repository.dart` e `lib/services/simulador_service.dart`) justamente para facilitar a execução imediata pelos professores, sem necessidade de criar arquivo `.env`. Caso deseje usar outro ambiente, todos os valores continuam aceitando sobrescrita via `--dart-define` / `.env` (modelo em `.env.example`).
+## Como Executar com Docker
+> **Observação:** as credenciais públicas de cliente do **Firebase Web**, a **Publishable Key do Supabase Storage** e a URL da **API de ML no Render** foram mantidas *hardcoded* como valores padrão (`lib/firebase_options.dart`, `lib/repositories/supabase_storage_repository.dart` e `lib/services/simulador_service.dart`) para facilitar a execução direta sem precisar criar arquivo `.env`. Caso deseje usar outro ambiente, todos os valores continuam aceitando sobrescrita via `--dart-define` / `.env` (modelo em `.env.example`).
 
 1. Clone o repositório e suba o container diretamente:
    ```bash
