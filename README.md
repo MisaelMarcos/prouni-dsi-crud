@@ -5,6 +5,8 @@ Repositório individual da disciplina de **Desenvolvimento de Sistemas de Inform
 - **Dashboard & API ML integrados (PISI3 — Deploy em nuvem):** https://prouni-pisi3-ml.onrender.com/
 - **Repositório de Ciência de Dados (PISI3):** https://github.com/MisaelMarcos/prouni-pisi3-ml
 
+> **Aviso sobre o deploy gratuito (Render):** a API de simulação hospedada no Render entra em suspensão automática após períodos de inatividade. Por isso, a primeira abertura do dashboard ou a primeira simulação no app pode levar **até cerca de 2 minutos** enquanto o servidor desperta — depois disso, as respostas são imediatas.
+
 ## Visão Geral
 Aplicativo responsivo em **Flutter Web** empacotado em **Docker** e integrado ao **Firebase (Authentication e Cloud Firestore)**, **Supabase Storage** e à **API REST de Machine Learning** publicada no Render, no domínio do **Prouni (Programa Universidade para Todos)**.
 

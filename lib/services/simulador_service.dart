@@ -201,7 +201,7 @@ class SimuladorService {
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode(input.toJson()),
           )
-          .timeout(const Duration(seconds: 45));
+          .timeout(const Duration(seconds: 120));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final bodyText = utf8.decode(response.bodyBytes);
